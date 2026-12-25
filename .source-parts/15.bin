@@ -1,0 +1,326 @@
+ors(track.c1, track.c2, track.c3 || track.c2);
+        }
+
+        function triggerTrackSwitchAura(direction) {
+          if (dom.npCoverCard && direction) {
+            dom.npCoverCard.classList.remove('cover-slide-next', 'cover-slide-prev');
+            requestAnimationFrame(() => {
+              dom.npCoverCard.classList.add(direction === 'next' ? 'cover-slide-next' : 'cover-slide-prev');
+            });
+          }
+
+          if (dom.npAuraBurst && dom.npAuraRing) {
+            restartAnimClass(dom.npAuraBurst, 'burst-active');
+            restartAnimClass(dom.npAuraRing, 'burst-active');
+          }
+
+          if (dom.npControlsPanel) {
+            restartAnimClass(dom.npControlsPanel, 'panel-aura-flash');
+            setTimeout(() => dom.npControlsPanel.classList.remove('panel-aura-flash'), 650);
+          }
+        }
+
+        function triggerMiniPlayerWave() {
+          if (!dom.miniPlayer) return;
+          restartAnimClass(dom.miniPlayer, 'wave-surge');
+        }
+
+        function syncPlayingCardInList(activeTrackId) {
+          if (!dom.songList) return;
+          dom.songList.querySelectorAll('.song-card').forEach((el) => {
+            el.classList.toggle('is-playing', el.dataset.trackId === activeTrackId);
+          });
+        }
+
+        function updatePlayerUI() {
+          const track = currentTrack();
+          if (!track) return;
+          applyTrackColors(track);
+
+          const grad = `linear-gradient(135deg, ${track.c1}, ${track.c2})`;
+          if (dom.miniCover) {
+            dom.miniCover.style.background = grad;
+            if (track.coverUrl) {
+              dom.miniCover.innerHTML = `<img src="${track.coverUrl}" alt="${track.title}" class="w-full h-full object-cover" />`;
+            } else {
+              dom.miniCover.innerHTML = `<svg class="w-6 h-6 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" /></svg>`;
+            }
+          }
+          if (dom.miniTitle) dom.miniTitle.textContent = track.title;
+          if (dom.miniArtist) dom.miniArtist.textContent = track.artist;
+
+          if (dom.npCoverInner) dom.npCoverInner.style.background = `linear-gradient(145deg, ${track.c1}, ${track.c2})`;
+          if (dom.npCoverImg && dom.npCoverScrim && dom.npCoverNoteIcon) {
+            if (track.coverUrl) {
+              dom.npCoverImg.src = track.coverUrl;
+              dom.npCoverImg.classList.remove('hidden');
+              dom.npCoverScrim.classList.remove('hidden');
+              dom.npCoverNoteIcon.classList.add('hidden');
+            } else {
+              dom.npCoverImg.removeAttribute('src');
+              dom.npCoverImg.classList.add('hidden');
+              dom.npCoverScrim.classList.add('hidden');
+              dom.npCoverNoteIcon.classList.remove('hidden');
+            }
+          }
+          if (dom.npTitle) dom.npTitle.textContent = track.title;
+          if (dom.npArtist) dom.npArtist.textContent = `${track.artist} • ${track.album || 'Liquid Audio'}`;
+          if (dom.npHeartBtn) dom.npHeartBtn.classList.toggle('is-liked', !!track.liked);
+          if (dom.npDuration) dom.npDuration.textContent = formatTime(audioEngine.getDuration());
+          if (dom.shuffleBtn) dom.shuffleBtn.style.color = state.shuffle ? 'var(--track-1)' : '';
+          if (dom.repeatBtn) dom.repeatBtn.style.color = state.repeat ? 'var(--track-1)' : '';
+
+          syncPlayIcons();
+          syncPlayingCardInList(track.id);
+          syncMediaSessionAndBridge();
+        }
+
+        function syncPlayIcons() {
+          const playing = audioEngine.isPlaying;
+          if (dom.miniPlayIconWrap) dom.miniPlayIconWrap.classList.toggle('is-playing', playing);
+          if (dom.npPlayIconWrap) dom.npPlayIconWrap.classList.toggle('is-playing', playing);
+          if (dom.npCoverCard) dom.npCoverCard.classList.toggle('is-playing', playing);
+          syncMediaSessionAndBridge();
+        }
+
+        function selectTrack(index, autoPlay = true, direction = null, initialOffset = 0) {
+          if (index < 0 || index >= state.tracks.length) return;
+          state.currentIndex = index;
+          const track = currentTrack();
+          audioEngine.loadTrack(track, autoPlay, initialOffset);
+          updatePlayerUI();
+          triggerMiniPlayerWave();
+          if (direction) {
+            triggerTrackSwitchAura(direction);
+          }
+          persistState(true);
+        }
+
+        function togglePlayPause() {
+          if (audioEngine.isPlaying) {
+            audioEngine.pause();
+            persistState(true);
+          } else {
+            audioEngine.play();
+            wakeAnimationLoop();
+          }
+          syncPlayIcons();
+        }
+
+        function nextTrack() {
+          let nextIdx;
+          if (state.shuffle && state.tracks.length > 1) {
+            do {
+              nextIdx = Math.floor(Math.random() * state.tracks.length);
+            } while (nextIdx === state.currentIndex);
+          } else {
+            nextIdx = (state.currentIndex + 1) % state.tracks.length;
+          }
+          selectTrack(nextIdx, true, 'next');
+        }
+
+        function prevTrack() {
+          if (audioEngine.getCurrentTime() > 3) {
+            audioEngine.seek(0);
+            triggerTrackSwitchAura('prev');
+            persistState(true);
+            return;
+          }
+          const prevIdx = (state.currentIndex - 1 + state.tracks.length) % state.tracks.length;
+          selectTrack(prevIdx, true, 'prev');
+        }
+
+        function handleTrackEnded() {
+          if (state.repeat) {
+            audioEngine.seek(0);
+            audioEngine.play();
+            persistState(true);
+          } else {
+            nextTrack();
+          }
+        }
+
+        function spawnHeartAura(btnEl) {
+          if (!btnEl) return;
+          const rect = btnEl.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+
+          const layer = document.createElement('div');
+          layer.className = 'heart-aura-layer';
+          layer.style.left = `${cx.toFixed(1)}px`;
+          layer.style.top = `${cy.toFixed(1)}px`;
+
+          const glow = document.createElement('div');
+          glow.className = 'heart-aura-glow';
+          layer.appendChild(glow);
+
+          const ring1 = document.createElement('div');
+          ring1.className = 'heart-aura-ring';
+          layer.appendChild(ring1);
+
+          const ring2 = document.createElement('div');
+          ring2.className = 'heart-aura-ring ring-2';
+          layer.appendChild(ring2);
+
+          const sparkCount = state.powerSaving ? 4 : 8;
+          for (let i = 0; i < sparkCount; i++) {
+            const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() * 0.3 - 0.15);
+            const dist = 24 + Math.random() * 14;
+            const spark = document.createElement('div');
+            spark.className = 'heart-aura-spark';
+            spark.style.setProperty('--tx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+            spark.style.setProperty('--ty', `${(Math.sin(angle) * dist).toFixed(1)}px`);
+            layer.appendChild(spark);
+          }
+
+          document.body.appendChild(layer);
+          setTimeout(() => layer.remove(), 760);
+        }
+
+        function spawnHeartUnlikeMist(btnEl) {
+          if (!btnEl) return;
+          const rect = btnEl.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+
+          const layer = document.createElement('div');
+          layer.className = 'heart-aura-layer';
+          layer.style.left = `${cx.toFixed(1)}px`;
+          layer.style.top = `${cy.toFixed(1)}px`;
+
+          const ashColors = ['#292524', '#57534e', '#a8a29e', '#57534e', '#292524'];
+          const heartEmberCount = state.powerSaving ? 3 : 6;
+          const heartAshCount = state.powerSaving ? 7 : 14;
+
+          for (let i = 0; i < heartEmberCount; i++) {
+            const ember = document.createElement('div');
+            const size = 3 + Math.random() * 3.5;
+            const driftX = -(35 + Math.random() * 50);
+            const scatterY = (Math.random() - 0.5) * 20;
+            ember.className = 'heart-unlike-ember';
+            ember.style.width = `${size.toFixed(1)}px`;
+            ember.style.height = `${size.toFixed(1)}px`;
+            ember.style.left = `${(-size / 2).toFixed(1)}px`;
+            ember.style.top = `${(-size / 2).toFixed(1)}px`;
+            ember.style.setProperty('--tx', `${driftX.toFixed(1)}px`);
+            ember.style.setProperty('--ty', `${scatterY.toFixed(1)}px`);
+            ember.style.setProperty('--dur', `${(0.5 + Math.random() * 0.26).toFixed(2)}s`);
+            ember.style.setProperty('--delay', `${(Math.random() * 0.08).toFixed(2)}s`);
+            layer.appendChild(ember);
+          }
+
+          for (let i = 0; i < heartAshCount; i++) {
+            const ash = document.createElement('div');
+            const w = 2.5 + Math.random() * 4;
+            const h = 2 + Math.random() * 3.5;
+            const driftX = -(35 + Math.random() * 50);
+            const scatterY = (Math.random() - 0.5) * 20;
+            const rot = (Math.random() > 0.5 ? 1 : -1) * (90 + Math.random() * 140);
+            ash.className = 'heart-unlike-ash';
+            ash.style.width = `${w.toFixed(1)}px`;
+            ash.style.height = `${h.toFixed(1)}px`;
+            ash.style.left = `${(-w / 2).toFixed(1)}px`;
+            ash.style.top = `${(-h / 2).toFixed(1)}px`;
+            ash.style.background = ashColors[i % ashColors.length];
+            ash.style.setProperty('--tx', `${driftX.toFixed(1)}px`);
+            ash.style.setProperty('--ty', `${scatterY.toFixed(1)}px`);
+            ash.style.setProperty('--rot', `${rot.toFixed(0)}deg`);
+            ash.style.setProperty('--dur', `${(0.62 + Math.random() * 0.34).toFixed(2)}s`);
+            ash.style.setProperty('--delay', `${(Math.random() * 0.14).toFixed(2)}s`);
+            layer.appendChild(ash);
+          }
+
+          document.body.appendChild(layer);
+          setTimeout(() => layer.remove(), 1100);
+        }
+
+        function toggleTrackLike(trackId, btnEl) {
+          const track = state.tracks.find((t) => t.id === trackId);
+          if (!track) return;
+          track.liked = !track.liked;
+
+          if (btnEl) {
+            btnEl.classList.toggle('is-liked', track.liked);
+            btnEl.classList.remove('heart-pop', 'heart-unpop');
+            requestAnimationFrame(() => {
+              btnEl.classList.add(track.liked ? 'heart-pop' : 'heart-unpop');
+            });
+            if (track.liked) spawnHeartAura(btnEl);
+            else spawnHeartUnlikeMist(btnEl);
+          }
+
+          if (currentTrack() && currentTrack().id === track.id && dom.npHeartBtn) {
+            dom.npHeartBtn.classList.toggle('is-liked', track.liked);
+          }
+
+          showToast(track.liked ? 'به علاقه‌مندی‌ها اضافه شد ♥' : 'از علاقه‌مندی‌ها حذف شد 🔥');
+          persistState();
+
+          if (state.activeTab === 'favorites' && !track.liked && dom.songList) {
+            const cardEl = dom.songList.querySelector(`.song-card[data-track-id="${trackId}"]`);
+            if (cardEl) {
+              spawnDeleteSparks(cardEl);
+              cardEl.classList.remove('is-actions-revealed');
+              cardEl.classList.add('is-deleting');
+              setTimeout(() => {
+                renderSongList(false);
+              }, 700);
+              return;
+            }
+          }
+
+          if (state.powerSaving) {
+            if (dom.songList) {
+              dom.songList.querySelectorAll(`[data-like-id="${track.id}"]`).forEach((el) => {
+                el.classList.toggle('is-liked', track.liked);
+              });
+            }
+            return;
+          }
+
+          renderSongList();
+        }
+
+        // =========================================
+        // 10. SONG LIST & ARTIST FILTER RENDERING
+        // =========================================
+        function renderArtistFilterBar() {
+          if (!dom.artistFilterBar) return;
+          if (state.activeTab !== 'artists') {
+            dom.artistFilterBar.classList.add('hidden');
+            return;
+          }
+
+          dom.artistFilterBar.classList.remove('hidden');
+
+          const artistMap = new Map();
+          state.tracks.forEach((t) => {
+            extractArtists(t.artist).forEach((name) => {
+              const key = name.toLowerCase();
+              if (!artistMap.has(key)) {
+                artistMap.set(key, name);
+              }
+            });
+          });
+          const artists = Array.from(artistMap.values());
+          dom.artistFilterBar.innerHTML = '';
+
+          const allChip = document.createElement('button');
+          allChip.type = 'button';
+          allChip.textContent = 'همه خواننده‌ها';
+          allChip.className = `px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border transition-all ${
+            !state.selectedArtist
+              ? 'border-indigo-400 bg-indigo-400/25 text-white'
+              : 'border-white/10 bg-white/5 text-slate-300'
+          }`;
+          allChip.addEventListener('click', () => {
+            state.selectedArtist = null;
+            persistState();
+            renderArtistFilterBar();
+            renderSongList(true);
+          });
+          dom.artistFilterBar.appendChild(allChip);
+
+          artists.forEach((artist) => {
+       

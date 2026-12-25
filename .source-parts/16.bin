@@ -1,0 +1,273 @@
+     const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.textContent = artist;
+            chip.className = `px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border transition-all ${
+              state.selectedArtist === artist
+                ? 'border-indigo-400 bg-indigo-400/25 text-white'
+                : 'border-white/10 bg-white/5 text-slate-300'
+            }`;
+            chip.addEventListener('click', () => {
+              state.selectedArtist = artist;
+              persistState();
+              renderArtistFilterBar();
+              renderSongList(true);
+            });
+            dom.artistFilterBar.appendChild(chip);
+          });
+        }
+
+        function triggerCardSpringRebound(card) {
+          if (!card) return;
+          card.classList.remove('is-spring-pressing', 'spring-tap-rebound', 'wave-rtl');
+          requestAnimationFrame(() => {
+            card.classList.add('spring-tap-rebound', 'wave-rtl');
+          });
+          clearTimeout(card._reboundTimer);
+          card._reboundTimer = setTimeout(() => {
+            card.classList.remove('spring-tap-rebound', 'wave-rtl');
+          }, 780);
+        }
+
+        let revealedActionsTrackId = null;
+        let pendingSelectTimer = null;
+        let lastTapTrackId = null;
+        let lastTapTime = 0;
+
+        function collapseRevealedActions(exceptTrackId = null) {
+          if (!dom.songList) return;
+          dom.songList.querySelectorAll('.song-card.is-actions-revealed').forEach((el) => {
+            if (!exceptTrackId || el.dataset.trackId !== exceptTrackId) {
+              el.classList.remove('is-actions-revealed');
+            }
+          });
+          if (!exceptTrackId) {
+            revealedActionsTrackId = null;
+          }
+        }
+
+        function spawnDeleteSparks(anchorEl) {
+          if (!anchorEl) return;
+          const rect = anchorEl.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const halfW = Math.min(165, rect.width * 0.48);
+          const halfH = Math.min(28, rect.height * 0.42);
+
+          const layer = document.createElement('div');
+          layer.className = 'delete-spark-layer';
+          layer.style.left = `${cx.toFixed(1)}px`;
+          layer.style.top = `${cy.toFixed(1)}px`;
+
+          const heatRing = document.createElement('div');
+          heatRing.className = 'delete-ember-ring';
+          layer.appendChild(heatRing);
+
+          const ashPalette = ['#292524', '#57534e', '#a8a29e'];
+          const emberColors = ['#fb923c', '#fbbf24'];
+          const delEmberCount = state.powerSaving ? 6 : 12;
+          const delAshCount = state.powerSaving ? 18 : 38;
+
+          for (let i = 0; i < delEmberCount; i++) {
+            const ember = document.createElement('div');
+            const size = 3 + Math.random() * 4;
+            const startX = (Math.random() - 0.5) * halfW * 2;
+            const startY = (Math.random() - 0.5) * halfH * 2;
+            const driftX = -(70 + Math.random() * 110);
+            const scatterY = (Math.random() - 0.5) * 36;
+            const emberCol = emberColors[i % emberColors.length];
+            ember.className = 'delete-ember-dot';
+            ember.style.width = `${size.toFixed(1)}px`;
+            ember.style.height = `${size.toFixed(1)}px`;
+            ember.style.left = `${(startX - size / 2).toFixed(1)}px`;
+            ember.style.top = `${(startY - size / 2).toFixed(1)}px`;
+            ember.style.background = `radial-gradient(circle, #fff7ed 0%, ${emberCol} 65%, #ea580c 100%)`;
+            ember.style.setProperty('--dx', `${driftX.toFixed(1)}px`);
+            ember.style.setProperty('--dy', `${scatterY.toFixed(1)}px`);
+            ember.style.setProperty('--dur', `${(0.55 + Math.random() * 0.3).toFixed(2)}s`);
+            ember.style.setProperty('--delay', `${(Math.random() * 0.22).toFixed(2)}s`);
+            layer.appendChild(ember);
+          }
+
+          for (let i = 0; i < delAshCount; i++) {
+            const flake = document.createElement('div');
+            const w = 2.4 + Math.random() * 4.8;
+            const h = 2 + Math.random() * 3.8;
+            const startX = (Math.random() - 0.5) * halfW * 2;
+            const startY = (Math.random() - 0.5) * halfH * 2;
+            const driftX = -(70 + Math.random() * 110);
+            const scatterY = (Math.random() - 0.5) * 36;
+            const rot = (Math.random() > 0.5 ? 1 : -1) * (100 + Math.random() * 180);
+            flake.className = 'delete-ash-flake';
+            flake.style.width = `${w.toFixed(1)}px`;
+            flake.style.height = `${h.toFixed(1)}px`;
+            flake.style.left = `${(startX - w / 2).toFixed(1)}px`;
+            flake.style.top = `${(startY - h / 2).toFixed(1)}px`;
+            flake.style.background = ashPalette[i % ashPalette.length];
+            flake.style.setProperty('--dx', `${driftX.toFixed(1)}px`);
+            flake.style.setProperty('--dy', `${scatterY.toFixed(1)}px`);
+            flake.style.setProperty('--rot', `${rot.toFixed(0)}deg`);
+            flake.style.setProperty('--dur', `${(0.68 + Math.random() * 0.4).toFixed(2)}s`);
+            flake.style.setProperty('--delay', `${(Math.random() * 0.26).toFixed(2)}s`);
+            layer.appendChild(flake);
+          }
+
+          document.body.appendChild(layer);
+          setTimeout(() => layer.remove(), 1450);
+        }
+
+        function deleteTrackById(trackId, cardEl, triggerBtnEl) {
+          const delIdx = state.tracks.findIndex((t) => t.id === trackId);
+          if (delIdx === -1) return;
+          const removedTrack = state.tracks[delIdx];
+          const wasPlayingCurrent = delIdx === state.currentIndex;
+          const wasAudioPlaying = audioEngine.isPlaying;
+          revealedActionsTrackId = null;
+
+          spawnDeleteSparks(cardEl || triggerBtnEl);
+
+          const finalizeDelete = async () => {
+            if (removedTrack.id.startsWith('track-')) {
+              deletedDemoIds.add(removedTrack.id);
+            } else {
+              if (removedTrack.fileUrl) {
+                try { URL.revokeObjectURL(removedTrack.fileUrl); } catch (_) {}
+              }
+              if (removedTrack.coverUrl) {
+                try { URL.revokeObjectURL(removedTrack.coverUrl); } catch (_) {}
+              }
+              await deleteMediaBlob(`audio:${removedTrack.id}`);
+              await deleteMediaBlob(`cover:${removedTrack.id}`);
+            }
+
+            state.tracks.splice(delIdx, 1);
+
+            if (state.tracks.length === 0) {
+              audioEngine.pause();
+              state.currentIndex = 0;
+              syncPlayIcons();
+            } else if (wasPlayingCurrent) {
+              state.currentIndex = delIdx % state.tracks.length;
+              audioEngine.loadTrack(currentTrack(), wasAudioPlaying, 0);
+              updatePlayerUI();
+            } else if (delIdx < state.currentIndex) {
+              state.currentIndex = Math.max(0, state.currentIndex - 1);
+            }
+
+            renderArtistFilterBar();
+            renderSongList(false);
+            persistState(true);
+            showToast(`«${removedTrack.title}» حذف شد 🗑️`);
+          };
+
+          if (cardEl) {
+            cardEl.classList.remove('is-actions-revealed');
+            cardEl.classList.add('is-deleting');
+            setTimeout(finalizeDelete, 700);
+          } else {
+            finalizeDelete();
+          }
+        }
+
+        function renderSongList(withLiquidBloom = false) {
+          if (!dom.songList) return;
+          const q = state.searchQuery.trim().toLowerCase();
+
+          const filtered = state.tracks
+            .map((track, idx) => ({ track, idx }))
+            .filter(({ track }) => {
+              if (state.activeTab === 'favorites' && !track.liked) return false;
+              if (state.activeTab === 'artists' && state.selectedArtist) {
+                const trackArtists = extractArtists(track.artist);
+                const matched = trackArtists.some(
+                  (a) => a.toLowerCase() === state.selectedArtist.toLowerCase()
+                );
+                if (!matched) return false;
+              }
+              if (q && !track.title.toLowerCase().includes(q) && !track.artist.toLowerCase().includes(q)) return false;
+              return true;
+            });
+
+          if (filtered.length === 0) {
+            dom.songList.innerHTML = `
+              <div class="glass-panel rounded-3xl p-8 text-center text-slate-400 text-xs font-medium ${withLiquidBloom ? 'song-card liquid-bloom-in' : ''}">
+                آهنگی در این بخش پیدا نشد 🎵
+              </div>
+            `;
+            return;
+          }
+
+          const frag = document.createDocumentFragment();
+          filtered.forEach(({ track, idx }, itemOrder) => {
+            const isCurrent = idx === state.currentIndex;
+            const isRevealed = revealedActionsTrackId === track.id;
+            const card = document.createElement('div');
+            card.dataset.trackId = track.id;
+            card.className = `song-card glass-panel px-3 py-2.5 flex items-center justify-between gap-2 ${isCurrent ? 'is-playing' : ''} ${isRevealed ? 'is-actions-revealed' : ''} ${withLiquidBloom && itemOrder < 8 ? 'liquid-bloom-in' : ''}`;
+            card.style.setProperty('--card-c1', track.c1);
+            card.style.setProperty('--card-c2', track.c2);
+            card.style.setProperty('--card-glow', track.glow);
+            if (withLiquidBloom && itemOrder < 8) {
+              card.style.setProperty('--bloom-delay', `${itemOrder * 26}ms`);
+              card.addEventListener('animationend', () => {
+                card.classList.remove('liquid-bloom-in');
+                card.style.opacity = '1';
+              }, { once: true });
+            }
+
+            let cardFestiveHtml = '';
+            if (state.festiveTheme === 'halloween' && (isCurrent || itemOrder % 3 === 0)) {
+              cardFestiveHtml = `
+                <div class="card-festive-overlay" aria-hidden="true">
+                  <svg class="card-web-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2">
+                    <path d="M0 0 L60 12 M0 0 L48 34 M0 0 L28 52 M0 0 L10 62" />
+                    <path d="M16 3 Q14 14 4 16 M30 6 Q26 24 8 30 M44 9 Q36 34 11 44" />
+                  </svg>
+                  <div class="card-spider-dangle">
+                    <span class="card-spider-thread"></span>
+                    <span class="card-spider-ico">🕷️</span>
+                  </div>
+                </div>
+              `;
+            } else if (state.festiveTheme === 'christmas' && (isCurrent || itemOrder % 3 === 0)) {
+              cardFestiveHtml = `
+                <div class="card-festive-overlay" aria-hidden="true">
+                  <span class="card-snow-cap"></span>
+                  <span class="card-festive-badge">${isCurrent ? '🎅' : '❄️'}</span>
+                </div>
+              `;
+            } else if (state.festiveTheme === 'yalda' && (isCurrent || itemOrder % 3 === 0)) {
+              cardFestiveHtml = `
+                <div class="card-festive-overlay" aria-hidden="true">
+                  <span class="card-yalda-corner"></span>
+                  <span class="card-festive-badge">${isCurrent ? '🍉' : '🕯️'}</span>
+                </div>
+              `;
+            } else if (state.festiveTheme === 'cny' && (isCurrent || itemOrder % 3 === 0)) {
+              cardFestiveHtml = `
+                <div class="card-festive-overlay" aria-hidden="true">
+                  <span class="card-cny-corner"></span>
+                  <span class="card-festive-badge">${isCurrent ? '🏮' : '🧧'}</span>
+                </div>
+              `;
+            }
+
+            card.innerHTML = `
+              ${cardFestiveHtml}
+              <div class="flex items-center gap-3 min-w-0 flex-1 relative z-[2]">
+                <div class="card-cover-badge w-12 h-12 rounded-2xl shrink-0 overflow-hidden flex items-center justify-center shadow-md" style="background: linear-gradient(135deg, ${track.c1}, ${track.c2});">
+                  ${
+                    track.coverUrl
+                      ? `<img src="${track.coverUrl}" alt="${track.title}" class="w-full h-full object-cover" />`
+                      : `<svg class="w-6 h-6 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" /></svg>`
+                  }
+                </div>
+                <div class="min-w-0 text-right flex-1">
+                  <div class="song-title-text text-sm font-bold truncate">${track.title}</div>
+                  <div class="text-[11px] text-slate-400 truncate mt-0.5">${track.artist}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 relative z-[2]">
+                <span class="card-duration-text text-[10px] font-medium text-slate-400">${formatTime(track.duration)}</span>
+                <div class="card-actions-wrap">
+                  <button type="button" data-like-id="${track.id}" aria-label="پسندیدن" class="heart-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-pink-400 ${track.liked ? 'is-liked' : ''}">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-line

@@ -1,0 +1,329 @@
+icles) {
+                p.u += p.speed * (this.isScrubbing ? 1.8 : 1) * stepScale;
+                if (p.u > 1) p.u = 0;
+                const env = Math.sin(p.u * Math.PI);
+                const px = pad + p.u * activeLen;
+                const py = cy + Math.sin(p.u * 11 - this.phase * 1.4) * 5 * this.amplitude * env + p.offset * 0.45 * env;
+                ctx.fillStyle = '#ffffff';
+                ctx.globalAlpha = 0.75 * env * Math.min(1, this.amplitude);
+                ctx.beginPath();
+                ctx.arc(px, py, p.r, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            }
+          }
+
+          ctx.save();
+          const thumbR = this.isScrubbing ? 9.5 : 7.5;
+          const haloR = this.isScrubbing ? 20 : 15;
+          const halo = ctx.createRadialGradient(thumbX, cy, thumbR * 0.5, thumbX, cy, haloR);
+          halo.addColorStop(0, this.c1);
+          halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = halo;
+          ctx.globalAlpha = 0.65;
+          ctx.beginPath();
+          ctx.arc(thumbX, cy, haloR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(thumbX, cy, thumbR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = this.c1;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // =========================================
+      // 5. MAIN APPLICATION INITIALIZATION
+      // =========================================
+      async function initApp() {
+        const $ = (id) => document.getElementById(id);
+
+        const dom = {
+          appShell: $('appShell'),
+          bgWallpaper: $('bgWallpaper'),
+          festiveDecor: $('festiveDecor'),
+          festiveTitleBadge: $('festiveTitleBadge'),
+          weatherCanvas: $('weatherCanvas'),
+          toastPill: $('toastPill'),
+          toastText: $('toastText'),
+          themeSwallowToast: $('themeSwallowToast'),
+          themeSwallowDot: $('themeSwallowDot'),
+          themeSwallowText: $('themeSwallowText'),
+          mainScreen: $('mainScreen'),
+          clockText: $('clockText'),
+          batteryText: $('batteryText'),
+          batteryBar: $('batteryBar'),
+          themeBtn: $('themeBtn'),
+          themeBtnIcon: $('themeBtnIcon'),
+          settingsBtn: $('settingsBtn'),
+          settingsGearIcon: $('settingsGearIcon'),
+          addTrackBtn: $('addTrackBtn'),
+          audioFileInput: $('audioFileInput'),
+          searchInput: $('searchInput'),
+          clearSearchBtn: $('clearSearchBtn'),
+          categoryTabs: $('categoryTabs'),
+          tabGlider: $('tabGlider'),
+          artistFilterBar: $('artistFilterBar'),
+          songList: $('songList'),
+          miniPlayer: $('miniPlayer'),
+          miniCover: $('miniCover'),
+          miniTitle: $('miniTitle'),
+          miniArtist: $('miniArtist'),
+          miniPrevBtn: $('miniPrevBtn'),
+          miniPlayBtn: $('miniPlayBtn'),
+          miniPlayIconWrap: $('miniPlayIconWrap'),
+          miniNextBtn: $('miniNextBtn'),
+          nowPlayingOverlay: $('nowPlayingOverlay'),
+          npTopHeader: $('npTopHeader'),
+          closeNowPlayingBtn: $('closeNowPlayingBtn'),
+          npHeartBtn: $('npHeartBtn'),
+          npCoverOrbitWrap: $('npCoverOrbitWrap'),
+          npAuraBurst: $('npAuraBurst'),
+          npAuraRing: $('npAuraRing'),
+          npCoverCard: $('npCoverCard'),
+          npCoverInner: $('npCoverInner'),
+          npCoverImg: $('npCoverImg'),
+          npCoverScrim: $('npCoverScrim'),
+          npCoverNoteIcon: $('npCoverNoteIcon'),
+          npTitle: $('npTitle'),
+          npArtist: $('npArtist'),
+          npControlsPanel: $('npControlsPanel'),
+          waveProgressContainer: $('waveProgressContainer'),
+          waveProgressCanvas: $('waveProgressCanvas'),
+          npCurrentTime: $('npCurrentTime'),
+          npDuration: $('npDuration'),
+          shuffleBtn: $('shuffleBtn'),
+          npPrevBtn: $('npPrevBtn'),
+          npPlayBtn: $('npPlayBtn'),
+          npPlayIconWrap: $('npPlayIconWrap'),
+          npNextBtn: $('npNextBtn'),
+          repeatBtn: $('repeatBtn'),
+          settingsBackdrop: $('settingsBackdrop'),
+          settingsModal: $('settingsModal'),
+          closeSettingsBtn: $('closeSettingsBtn'),
+          opacityBadge: $('opacityBadge'),
+          glassDarkBtn: $('glassDarkBtn'),
+          glassIcyBtn: $('glassIcyBtn'),
+          glassOpacityRange: $('glassOpacityRange'),
+          weatherStatusLabel: $('weatherStatusLabel'),
+          sortStatusLabel: $('sortStatusLabel'),
+          powerSavingStatusLabel: $('powerSavingStatusLabel'),
+          powerStandardBtn: $('powerStandardBtn'),
+          powerLiteBtn: $('powerLiteBtn'),
+          festiveThemeLabel: $('festiveThemeLabel'),
+          festiveDefaultBtn: $('festiveDefaultBtn'),
+          pickBgBtn: $('pickBgBtn'),
+          resetBgBtn: $('resetBgBtn'),
+          bgFileInput: $('bgFileInput')
+        };
+
+        // Helper to reset CSS animations without forced synchronous reflow
+        function restartAnimClass(el, className) {
+          if (!el) return;
+          el.classList.remove(className);
+          requestAnimationFrame(() => {
+            el.classList.add(className);
+          });
+        }
+
+        // Cached layout measurements to avoid querying getBoundingClientRect() during animations
+        const cachedRects = {
+          shellW: 390,
+          shellH: 844,
+          shellLeft: 0,
+          shellTop: 0,
+          themeBtnCx: 0,
+          themeBtnCy: 0,
+          settingsBtnCx: 0,
+          settingsBtnCy: 0,
+          miniCoverCx: 0,
+          miniCoverCy: 0,
+          tabContainerLeft: 0,
+          tabCenters: []
+        };
+
+        function updateCachedRects() {
+          if (!dom.appShell) return;
+          const sRect = dom.appShell.getBoundingClientRect();
+          if (!sRect.width || !sRect.height) return;
+          cachedRects.shellW = sRect.width;
+          cachedRects.shellH = sRect.height;
+          cachedRects.shellLeft = sRect.left;
+          cachedRects.shellTop = sRect.top;
+
+          if (dom.themeBtn) {
+            const r = dom.themeBtn.getBoundingClientRect();
+            cachedRects.themeBtnCx = r.left - sRect.left + r.width / 2;
+            cachedRects.themeBtnCy = r.top - sRect.top + r.height / 2;
+          }
+          if (dom.settingsBtn) {
+            const r = dom.settingsBtn.getBoundingClientRect();
+            cachedRects.settingsBtnCx = r.left - sRect.left + r.width / 2;
+            cachedRects.settingsBtnCy = r.top - sRect.top + r.height / 2;
+          }
+          const miniSource = dom.miniCover || dom.miniPlayer;
+          if (miniSource) {
+            const r = miniSource.getBoundingClientRect();
+            cachedRects.miniCoverCx = r.left - sRect.left + r.width / 2;
+            cachedRects.miniCoverCy = r.top - sRect.top + r.height / 2;
+          }
+          if (dom.categoryTabs) {
+            const cRect = dom.categoryTabs.getBoundingClientRect();
+            cachedRects.tabContainerLeft = cRect.left;
+            cachedRects.tabCenters = Array.from(dom.categoryTabs.querySelectorAll('.tab-btn')).map((btn) => {
+              const bRect = btn.getBoundingClientRect();
+              return {
+                x: bRect.left - cRect.left - 5,
+                w: bRect.width,
+                cx: bRect.left - sRect.left + bRect.width / 2,
+                cy: bRect.top - sRect.top + bRect.height / 2
+              };
+            });
+          }
+        }
+
+        const savedPrefs = readLocalPrefs() || {};
+
+        const state = {
+          tracks: DEMO_TRACKS.map((t) => ({ ...t })),
+          currentIndex: 0,
+          activeTab: ['all', 'favorites', 'artists'].includes(savedPrefs.activeTab) ? savedPrefs.activeTab : 'all',
+          selectedArtist: typeof savedPrefs.selectedArtist === 'string' ? savedPrefs.selectedArtist : null,
+          searchQuery: '',
+          sortOrder: ['newest', 'oldest', 'alpha', 'custom'].includes(savedPrefs.sortOrder) ? savedPrefs.sortOrder : 'newest',
+          themeIndex: Number.isInteger(savedPrefs.themeIndex) ? savedPrefs.themeIndex : 0,
+          festiveTheme: FESTIVE_THEMES[savedPrefs.festiveTheme] ? savedPrefs.festiveTheme : 'default',
+          glassType: savedPrefs.glassType === 'icy' ? 'icy' : 'dark',
+          glassOpacity: typeof savedPrefs.glassOpacity === 'number' ? Math.max(25, Math.min(95, savedPrefs.glassOpacity)) : 82,
+          weatherMode: ['auto', 'rain', 'snow', 'off'].includes(savedPrefs.weatherMode) ? savedPrefs.weatherMode : 'off',
+          powerSaving: Boolean(savedPrefs.powerSaving),
+          shuffle: Boolean(savedPrefs.shuffle),
+          repeat: Boolean(savedPrefs.repeat),
+          nowPlayingOpen: false
+        };
+
+        if (savedPrefs.demoLikes && typeof savedPrefs.demoLikes === 'object') {
+          state.tracks.forEach((t) => {
+            if (Object.prototype.hasOwnProperty.call(savedPrefs.demoLikes, t.id)) {
+              t.liked = Boolean(savedPrefs.demoLikes[t.id]);
+            }
+          });
+        }
+
+        if (Array.isArray(savedPrefs.customTracks) && savedPrefs.customTracks.length > 0) {
+          for (const metaTrack of savedPrefs.customTracks) {
+            try {
+              const audioBlob = await getMediaBlob(`audio:${metaTrack.id}`);
+              if (!audioBlob) continue;
+              const coverBlob = metaTrack.hasCover ? await getMediaBlob(`cover:${metaTrack.id}`) : null;
+              const fileUrl = URL.createObjectURL(audioBlob);
+              const coverUrl = coverBlob ? URL.createObjectURL(coverBlob) : null;
+
+              state.tracks.push({
+                ...metaTrack,
+                fileUrl,
+                coverUrl
+              });
+            } catch (_) {}
+          }
+        }
+
+        if (Array.isArray(savedPrefs.deletedTrackIds) && savedPrefs.deletedTrackIds.length > 0) {
+          const delSet = new Set(savedPrefs.deletedTrackIds);
+          state.tracks = state.tracks.filter((t) => !delSet.has(t.id));
+        }
+
+        if (Array.isArray(savedPrefs.trackOrder) && savedPrefs.trackOrder.length > 0) {
+          const orderMap = new Map();
+          savedPrefs.trackOrder.forEach((id, idx) => orderMap.set(id, idx));
+          state.tracks.sort((a, b) => {
+            const ia = orderMap.has(a.id) ? orderMap.get(a.id) : 99999;
+            const ib = orderMap.has(b.id) ? orderMap.get(b.id) : 99999;
+            return ia - ib;
+          });
+        }
+
+        const deletedDemoIds = new Set(Array.isArray(savedPrefs.deletedTrackIds) ? savedPrefs.deletedTrackIds : []);
+        let activeBgObjectUrl = null;
+
+        if (savedPrefs.hasCustomBg) {
+          try {
+            const bgBlob = await getMediaBlob('wallpaper:main');
+            if (bgBlob && dom.bgWallpaper) {
+              activeBgObjectUrl = URL.createObjectURL(bgBlob);
+              dom.bgWallpaper.style.backgroundImage = `url("${activeBgObjectUrl}")`;
+              dom.bgWallpaper.style.opacity = '0.52';
+            }
+          } catch (_) {}
+        }
+
+        let savePrefsTimer = null;
+        function persistState(includePosition = false) {
+          clearTimeout(savePrefsTimer);
+          const doWrite = () => {
+            const demoLikes = {};
+            const customTracks = [];
+
+            state.tracks.forEach((t) => {
+              if (t.id && t.id.startsWith('track-')) {
+                demoLikes[t.id] = Boolean(t.liked);
+              } else if (t.id) {
+                customTracks.push({
+                  id: t.id,
+                  title: t.title,
+                  artist: t.artist,
+                  album: t.album || 'Local Audio',
+                  duration: t.duration || 180,
+                  liked: Boolean(t.liked),
+                  addedAt: t.addedAt || Date.now(),
+                  hasCover: Boolean(t.coverUrl),
+                  c1: t.c1,
+                  c2: t.c2,
+                  c3: t.c3,
+                  glow: t.glow
+                });
+              }
+            });
+
+            const curTrack = state.tracks[state.currentIndex] || state.tracks[0];
+            const prevPrefs = readLocalPrefs() || {};
+            const payload = {
+              themeIndex: state.themeIndex,
+              festiveTheme: state.festiveTheme,
+              glassType: state.glassType,
+              glassOpacity: state.glassOpacity,
+              weatherMode: state.weatherMode,
+              powerSaving: Boolean(state.powerSaving),
+              sortOrder: state.sortOrder,
+              activeTab: state.activeTab,
+              selectedArtist: state.selectedArtist,
+              shuffle: state.shuffle,
+              repeat: state.repeat,
+              currentTrackId: curTrack ? curTrack.id : 'track-1',
+              currentTime: includePosition ? Math.floor(audioEngine.getCurrentTime()) : (prevPrefs.currentTime || 0),
+              hasCustomBg: Boolean(dom.bgWallpaper && dom.bgWallpaper.style.backgroundImage),
+              demoLikes,
+              customTracks,
+              trackOrder: state.tracks.map((t) => t.id),
+              deletedTrackIds: Array.from(deletedDemoIds)
+            };
+            writeLocalPrefs(payload);
+          };
+
+          if (includePosition) {
+            doWrite();
+          } else {
+            savePrefsTimer = setTimeout(doWrite, 60);
+          }
+        }
+
+        let bgAudioTimer = null;
+        function syncBackgroundAudioTimer(isPlaying) {
+          if (isPlay

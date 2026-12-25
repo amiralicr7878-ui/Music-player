@@ -1,0 +1,344 @@
+
+                  }
+                } else {
+                  frameSize = view.getUint32(pos + 4);
+                }
+                frameFlags2 = bytes[pos + 9];
+              }
+
+              if (frameSize <= 0 || pos + headerLen + frameSize > tagEnd + 4) break;
+              let payload = bytes.subarray(pos + headerLen, Math.min(bytes.length, pos + headerLen + frameSize));
+
+              if (ver === 4 && (frameFlags2 & 0x02)) {
+                if (frameFlags2 & 0x01 && payload.length > 4) payload = payload.subarray(4);
+                payload = removeId3Unsync(payload);
+              } else if (globalUnsync && ver < 4) {
+                payload = removeId3Unsync(payload);
+              }
+
+              if ((frameId === 'TIT2' || frameId === 'TT2') && payload.length > 1 && !result.title) {
+                result.title = decodeId3Text(payload.subarray(1), payload[0]);
+              } else if ((frameId === 'TPE1' || frameId === 'TP1') && payload.length > 1 && !result.artist) {
+                result.artist = decodeId3Text(payload.subarray(1), payload[0]);
+              } else if ((frameId === 'APIC' || frameId === 'PIC') && payload.length > 8 && !result.coverUrl) {
+                const magic = findImageMagicOffset(payload, 2);
+                if (magic) {
+                  const imgBlob = new Blob([payload.subarray(magic.offset)], { type: magic.mime });
+                  result.coverBlob = imgBlob;
+                  result.coverUrl = URL.createObjectURL(imgBlob);
+                }
+              }
+
+              pos += headerLen + frameSize;
+            }
+          }
+
+          if (!result.coverUrl && bytes.length > 32) {
+            for (let i = 0; i < bytes.length - 20; i++) {
+              if (
+                bytes[i] === 0x63 && bytes[i + 1] === 0x6f &&
+                bytes[i + 2] === 0x76 && bytes[i + 3] === 0x72
+              ) {
+                for (let j = i + 4; j < Math.min(bytes.length - 16, i + 48); j++) {
+                  if (
+                    bytes[j] === 0x64 && bytes[j + 1] === 0x61 &&
+                    bytes[j + 2] === 0x74 && bytes[j + 3] === 0x61
+                  ) {
+                    const dataAtomSize = view.getUint32(j - 4);
+                    const imgStart = j + 12;
+                    const imgEnd = Math.min(bytes.length, j - 4 + dataAtomSize);
+                    if (imgEnd > imgStart + 16) {
+                      const imgSlice = bytes.subarray(imgStart, imgEnd);
+                      const magic = findImageMagicOffset(imgSlice, 0);
+                      const mime = magic ? magic.mime : 'image/jpeg';
+                      const finalBytes = magic ? imgSlice.subarray(magic.offset) : imgSlice;
+                      const imgBlob = new Blob([finalBytes], { type: mime });
+                      result.coverBlob = imgBlob;
+                      result.coverUrl = URL.createObjectURL(imgBlob);
+                    }
+                    break;
+                  }
+                }
+                if (result.coverUrl) break;
+              }
+            }
+          }
+
+          if (
+            !result.coverUrl &&
+            bytes.length > 16 &&
+            bytes[0] === 0x66 && bytes[1] === 0x4c && bytes[2] === 0x61 && bytes[3] === 0x43
+          ) {
+            let pos = 4;
+            while (pos + 4 < bytes.length) {
+              const headerByte = bytes[pos];
+              const isLast = Boolean(headerByte & 0x80);
+              const blockType = headerByte & 0x7f;
+              const blockLen = (bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3];
+              pos += 4;
+              if (blockType === 6 && pos + blockLen <= bytes.length) {
+                const block = bytes.subarray(pos, pos + blockLen);
+                const magic = findImageMagicOffset(block, 8);
+                if (magic) {
+                  const imgBlob = new Blob([block.subarray(magic.offset)], { type: magic.mime });
+                  result.coverBlob = imgBlob;
+                  result.coverUrl = URL.createObjectURL(imgBlob);
+                  break;
+                }
+              }
+              pos += blockLen;
+              if (isLast) break;
+            }
+          }
+        } catch (_) {}
+        return result;
+      }
+
+      function generateFallbackColors(seed = '') {
+        const palettes = [
+          { c1: '#00f2fe', c2: '#4facfe', c3: '#a855f7', glow: 'rgba(0, 242, 254, 0.55)' },
+          { c1: '#fbbf24', c2: '#fb7185', c3: '#ec4899', glow: 'rgba(251, 113, 133, 0.55)' },
+          { c1: '#34d399', c2: '#06b6d4', c3: '#3b82f6', glow: 'rgba(52, 211, 153, 0.55)' },
+          { c1: '#c084fc', c2: '#818cf8', c3: '#38bdf8', glow: 'rgba(192, 132, 252, 0.55)' },
+          { c1: '#ff2e63', c2: '#ff5f6d', c3: '#ffc371', glow: 'rgba(255, 46, 99, 0.56)' },
+          { c1: '#2dd4bf', c2: '#38bdf8', c3: '#a855f7', glow: 'rgba(45, 212, 191, 0.55)' }
+        ];
+        let hash = 0;
+        const str = String(seed || 'liquid-neon');
+        for (let i = 0; i < str.length; i++) {
+          hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+        }
+        return palettes[Math.abs(hash) % palettes.length];
+      }
+
+      function extractColorsFromCover(coverUrl, fallbackSeed = '') {
+        return new Promise((resolve) => {
+          const fallback = () => resolve(fallbackSeed ? generateFallbackColors(fallbackSeed) : null);
+          if (!coverUrl) { fallback(); return; }
+          const img = new Image();
+          if (!coverUrl.startsWith('data:') && !coverUrl.startsWith('blob:')) {
+            img.crossOrigin = 'anonymous';
+          }
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = 16;
+              canvas.height = 16;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, 16, 16);
+              const data = ctx.getImageData(0, 0, 16, 16).data;
+
+              let best1 = { r: 56, g: 189, b: 248, score: -1 };
+              let best2 = { r: 168, g: 85, b: 247, score: -1 };
+
+              for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i + 1], b = data[i + 2];
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                const sat = max === 0 ? 0 : (max - min) / max;
+                const lum = (r + g + b) / 3;
+                if (lum < 35 || lum > 240) continue;
+                const score = sat * 1.6 + (lum / 255) * 0.5;
+                if (score > best1.score) {
+                  best1 = { r, g, b, score };
+                }
+              }
+
+              for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i + 1], b = data[i + 2];
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                const sat = max === 0 ? 0 : (max - min) / max;
+                const lum = (r + g + b) / 3;
+                const dist = Math.abs(r - best1.r) + Math.abs(g - best1.g) + Math.abs(b - best1.b);
+                if (lum < 30 || lum > 235 || dist < 90) continue;
+                const score = sat * 1.4 + (dist / 765);
+                if (score > best2.score) {
+                  best2 = { r, g, b, score };
+                }
+              }
+
+              const toHex = (c) =>
+                '#' + [c.r, c.g, c.b].map((v) => Math.max(24, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+
+              const c1 = toHex(best1);
+              const c2 = best2.score > 0 ? toHex(best2) : '#8b5cf6';
+              resolve({
+                c1,
+                c2,
+                c3: c2,
+                glow: `rgba(${best1.r}, ${best1.g}, ${best1.b}, 0.58)`
+              });
+            } catch (_) {
+              fallback();
+            }
+          };
+          img.onerror = fallback;
+          img.src = coverUrl;
+        });
+      }
+
+      // =========================================
+      // 2. AUDIO ENGINE (REAL WEB AUDIO + LOCAL FILES)
+      // =========================================
+      class HybridAudioEngine {
+        constructor(onEnded, onPlayStateChange) {
+          this.onEnded = onEnded;
+          this.onPlayStateChange = onPlayStateChange;
+          this.audioEl = new Audio();
+          this.audioEl.preload = 'metadata';
+          this.audioEl.addEventListener('ended', () => {
+            if (this.mode === 'file' && this.onEnded) this.onEnded();
+          });
+
+          this.ctx = null;
+          this.mode = 'synth';
+          this.isPlaying = false;
+          this.currentTrack = DEMO_TRACKS[0];
+          this.currentTime = 0;
+          this.lastTick = 0;
+          this.nextNoteTime = 0;
+          this.stepIdx = 0;
+        }
+
+        ensureCtx() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        loadTrack(track, autoPlay, initialOffset = 0) {
+          this.currentTrack = track;
+          this.currentTime = Math.max(0, initialOffset || 0);
+          this.stepIdx = 0;
+          this.audioEl.pause();
+
+          if (track.fileUrl) {
+            this.mode = 'file';
+            this.audioEl.src = track.fileUrl;
+            const applyOffset = () => {
+              if (initialOffset > 0 && isFinite(this.audioEl.duration)) {
+                this.audioEl.currentTime = Math.min(this.audioEl.duration, initialOffset);
+              }
+            };
+            if (this.audioEl.readyState >= 1) {
+              applyOffset();
+            } else {
+              this.audioEl.addEventListener('loadedmetadata', applyOffset, { once: true });
+            }
+          } else {
+            this.mode = 'synth';
+          }
+
+          if (autoPlay) {
+            this.play();
+          } else {
+            this.isPlaying = false;
+            if (this.onPlayStateChange) this.onPlayStateChange(false);
+          }
+        }
+
+        play() {
+          this.ensureCtx();
+          this.isPlaying = true;
+          this.lastTick = performance.now();
+          if (this.mode === 'file') {
+            this.audioEl.play().catch(() => {});
+          } else if (this.ctx) {
+            this.nextNoteTime = this.ctx.currentTime + 0.04;
+          }
+          if (this.onPlayStateChange) this.onPlayStateChange(true);
+        }
+
+        pause() {
+          this.isPlaying = false;
+          if (this.mode === 'file') {
+            this.audioEl.pause();
+          }
+          if (this.onPlayStateChange) this.onPlayStateChange(false);
+        }
+
+        seek(seconds) {
+          const dur = this.getDuration();
+          const clamped = Math.max(0, Math.min(dur, seconds));
+          this.currentTime = clamped;
+          if (this.mode === 'file' && isFinite(this.audioEl.duration)) {
+            this.audioEl.currentTime = clamped;
+          }
+        }
+
+        getDuration() {
+          if (this.mode === 'file' && isFinite(this.audioEl.duration) && this.audioEl.duration > 0) {
+            return this.audioEl.duration;
+          }
+          return this.currentTrack ? this.currentTrack.duration : 30;
+        }
+
+        getCurrentTime() {
+          if (this.mode === 'file') {
+            return this.audioEl.currentTime || 0;
+          }
+          return this.currentTime;
+        }
+
+        triggerSynthNote(freq, time) {
+          if (!this.ctx || document.hidden) return;
+          try {
+            const osc = this.ctx.createOscillator();
+            const sub = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+
+            osc.type = 'triangle';
+            sub.type = 'sine';
+            osc.frequency.setValueAtTime(freq, time);
+            sub.frequency.setValueAtTime(freq * 0.5, time);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1400, time);
+            filter.frequency.exponentialRampToValueAtTime(320, time + 0.42);
+
+            gain.gain.setValueAtTime(0.0001, time);
+            gain.gain.linearRampToValueAtTime(0.11, time + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.48);
+
+            osc.connect(filter);
+            sub.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(time);
+            sub.start(time);
+            osc.stop(time + 0.5);
+            sub.stop(time + 0.5);
+          } catch (_) {}
+        }
+
+        update(now) {
+          if (!this.isPlaying) {
+            this.lastTick = now;
+            return;
+          }
+
+          if (this.mode === 'synth') {
+            const dt = Math.min(0.25, Math.max(0, (now - this.lastTick) / 1000));
+            this.lastTick = now;
+            this.currentTime += dt;
+
+            const dur = this.getDuration();
+            if (this.currentTime >= dur) {
+              this.currentTime = dur;
+              if (this.onEnded) this.onEnded();
+              return;
+            }
+
+            if (this.ctx && this.ctx.state === 'running' && !document.hidden) {
+              const notes = this.currentTrack.notes || [220, 261.63, 329.63, 392];
+              const stepSec = 60 / (this.currentTrack.tempo || 110) / 2;
+              while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
+                const f = notes[this.stepIdx % notes.length];
+    

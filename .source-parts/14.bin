@@ -1,0 +1,277 @@
+dom.opacityBadge) dom.opacityBadge.textContent = `${state.glassOpacity}%`;
+          if (dom.glassOpacityRange && parseInt(dom.glassOpacityRange.value, 10) !== state.glassOpacity) {
+            dom.glassOpacityRange.value = String(state.glassOpacity);
+          }
+
+          const activeCls = 'border-cyan-400 bg-cyan-400/20 text-cyan-200 shadow-[0_0_14px_rgba(0,242,254,0.3)]';
+          const idleCls = 'border-white/10 bg-white/5 text-slate-300';
+          if (dom.glassDarkBtn && dom.glassIcyBtn) {
+            dom.glassDarkBtn.className = `py-2 rounded-xl text-xs font-bold border transition-all ${!isIcy ? activeCls : idleCls}`;
+            dom.glassIcyBtn.className = `py-2 rounded-xl text-xs font-bold border transition-all ${isIcy ? activeCls : idleCls}`;
+          }
+
+          if (save) persistState();
+        }
+
+        function setWeatherMode(mode, notify = true, save = true) {
+          state.weatherMode = mode;
+          const actualMode = mode === 'auto' ? (new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'rain' : 'snow') : mode;
+          weatherEngine.setMode(actualMode);
+          lastWeatherDrawTime = performance.now();
+          wakeAnimationLoop();
+
+          const labels = {
+            auto: '⛅ حالت خودکار',
+            rain: '🌧️ باران نئونی',
+            snow: '❄️ برف نئونی',
+            off: '✨ خاموش'
+          };
+          if (dom.weatherStatusLabel) dom.weatherStatusLabel.textContent = labels[mode] || '';
+
+          document.querySelectorAll('.weather-btn').forEach((btn) => {
+            const isSel = btn.dataset.weather === mode;
+            btn.className = `weather-btn py-2 rounded-xl text-[11px] font-bold border transition-all ${
+              isSel
+                ? 'border-cyan-400 bg-cyan-400/20 text-cyan-200 shadow-[0_0_12px_rgba(0,242,254,0.28)]'
+                : 'border-white/10 bg-white/5 text-slate-300'
+            }`;
+          });
+
+          if (save) persistState();
+
+          if (notify) {
+            const toastMap = {
+              auto: 'آب‌وهوای خودکار فعال شد ⛅',
+              rain: 'باران نئونی فعال شد 🌧️',
+              snow: 'برف نئونی فعال شد ❄️',
+              off: 'جلوه آب‌وهوا خاموش شد ✨'
+            };
+            showToast(toastMap[mode] || '');
+          }
+        }
+
+        function setSortOrder(order, notify = true, animateList = true, save = true) {
+          state.sortOrder = order;
+          const activeTrackId = currentTrack() ? currentTrack().id : null;
+
+          if (order !== 'custom') {
+            state.tracks.sort((a, b) => {
+              if (order === 'newest') {
+                return (b.addedAt || 0) - (a.addedAt || 0);
+              }
+              if (order === 'oldest') {
+                return (a.addedAt || 0) - (b.addedAt || 0);
+              }
+              return (a.title || '').localeCompare(b.title || '', ['fa', 'en'], { sensitivity: 'base' });
+            });
+          }
+
+          if (activeTrackId) {
+            const newIdx = state.tracks.findIndex((t) => t.id === activeTrackId);
+            if (newIdx !== -1) state.currentIndex = newIdx;
+          }
+
+          const labels = {
+            newest: '⬇️ جدید به قدیم',
+            oldest: '⬆️ قدیم به جدید',
+            alpha: '🔤 بر اساس حروف الفبا',
+            custom: '✋ ترتیب دلخواه'
+          };
+          if (dom.sortStatusLabel) dom.sortStatusLabel.textContent = labels[order] || '';
+
+          document.querySelectorAll('.sort-btn').forEach((btn) => {
+            const isSel = btn.dataset.sort === order;
+            btn.className = `sort-btn py-2 rounded-xl text-[11px] font-bold border transition-all ${
+              isSel
+                ? 'border-cyan-400 bg-cyan-400/20 text-cyan-200 shadow-[0_0_12px_rgba(0,242,254,0.28)]'
+                : 'border-white/10 bg-white/5 text-slate-300'
+            }`;
+          });
+
+          renderSongList(animateList);
+          if (save) persistState();
+
+          if (notify) {
+            const toastMap = {
+              newest: 'مرتب‌سازی: جدید به قدیم ⬇️',
+              oldest: 'مرتب‌سازی: قدیم به جدید ⬆️',
+              alpha: 'مرتب‌سازی: بر اساس حروف الفبا 🔤',
+              custom: 'مرتب‌سازی: ترتیب دلخواه ✋'
+            };
+            showToast(toastMap[order] || '');
+          }
+        }
+
+        function setPowerSavingMode(enabled, notify = true, save = true) {
+          state.powerSaving = Boolean(enabled);
+          document.body.classList.toggle('power-saving', state.powerSaving);
+          weatherEngine.setPowerSaving(state.powerSaving);
+          applyGlassSettings(false);
+
+          if (dom.powerSavingStatusLabel) {
+            dom.powerSavingStatusLabel.textContent = state.powerSaving ? 'روشن' : 'خاموش';
+            dom.powerSavingStatusLabel.className = state.powerSaving
+              ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 shrink-0'
+              : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300 shrink-0';
+          }
+
+          const activeStdCls = 'border-cyan-400 bg-cyan-400/20 text-cyan-200 shadow-[0_0_14px_rgba(0,242,254,0.3)]';
+          const activeLiteCls = 'border-emerald-400 bg-emerald-400/20 text-emerald-200';
+          const idleCls = 'border-white/10 bg-white/5 text-slate-300';
+          if (dom.powerStandardBtn && dom.powerLiteBtn) {
+            dom.powerStandardBtn.className = `py-2 rounded-xl text-xs font-bold border transition-all ${!state.powerSaving ? activeStdCls : idleCls}`;
+            dom.powerLiteBtn.className = `py-2 rounded-xl text-xs font-bold border transition-all ${state.powerSaving ? activeLiteCls : idleCls}`;
+          }
+
+          if (save) persistState();
+          if (notify) {
+            showToast(state.powerSaving ? 'حالت روان (Power Saving) فعال شد 🍃' : 'حالت استاندارد فعال شد ⚡');
+          }
+        }
+
+        function applyFestiveTheme(themeKey, notify = true, save = true) {
+          const safeKey = FESTIVE_THEMES[themeKey] ? themeKey : 'default';
+          const cfg = FESTIVE_THEMES[safeKey];
+          state.festiveTheme = safeKey;
+
+          Object.values(FESTIVE_THEMES).forEach((item) => {
+            if (item.bodyClass) document.body.classList.remove(item.bodyClass);
+          });
+          if (cfg.bodyClass) {
+            document.body.classList.add(cfg.bodyClass);
+          }
+
+          const root = document.documentElement;
+          if (safeKey === 'default') {
+            const th = NEON_THEMES[state.themeIndex % NEON_THEMES.length];
+            root.style.setProperty('--accent-1', th.c1);
+            root.style.setProperty('--accent-2', th.c2);
+            root.style.setProperty('--accent-3', th.c3);
+            root.style.setProperty('--accent-glow', th.glow);
+            weatherEngine.setColor(th.c1);
+          } else {
+            root.style.setProperty('--accent-1', cfg.c1);
+            root.style.setProperty('--accent-2', cfg.c2);
+            root.style.setProperty('--accent-3', cfg.c3);
+            root.style.setProperty('--accent-glow', cfg.glow);
+            weatherEngine.setColor(cfg.c1);
+          }
+
+          if (dom.festiveTitleBadge) {
+            if (cfg.badge) {
+              dom.festiveTitleBadge.textContent = cfg.badge;
+              dom.festiveTitleBadge.classList.remove('hidden');
+            } else {
+              dom.festiveTitleBadge.textContent = '';
+              dom.festiveTitleBadge.classList.add('hidden');
+            }
+          }
+
+          if (dom.festiveDecor) {
+            if (safeKey !== 'default' && Array.isArray(cfg.decorIcons)) {
+              const bulbPalettes = {
+                christmas: ['#ef4444', '#10b981', '#fbbf24', '#38bdf8', '#ef4444', '#10b981', '#fbbf24', '#e0f2fe', '#ef4444'],
+                yalda: ['#f43f5e', '#fbbf24', '#10b981', '#fb7185', '#f43f5e', '#fbbf24', '#10b981', '#fb7185', '#f43f5e'],
+                cny: ['#ef4444', '#fbbf24', '#f97316', '#fde047', '#ef4444', '#fbbf24', '#f97316', '#fde047', '#ef4444'],
+                halloween: ['#f97316', '#a855f7', '#fbbf24', '#c084fc', '#f97316', '#a855f7', '#fbbf24', '#c084fc', '#f97316']
+              };
+              const floaterSets = {
+                christmas: { icons: ['❄️', '❅', '✨', '🎄'], rising: false },
+                yalda: { icons: ['❄️', '✨', '🍉', '🕯️'], rising: false },
+                cny: { icons: ['🏮', '✨', '🧧', '🪙'], rising: true },
+                halloween: { icons: ['🦇', '🎃', '✨', '🕸️'], rising: true }
+              };
+              const cornerIcons = {
+                christmas: ['🎄', '🎁'],
+                yalda: ['🍉', '🕯️'],
+                cny: ['🏮', '🧧'],
+                halloween: ['🎃', '🦇']
+              };
+
+              const bulbs = bulbPalettes[safeKey] || bulbPalettes.christmas;
+              const bulbHtml = bulbs
+                .map((col, idx) => `<span class="festive-bulb" style="--bulb-color:${col};--bulb-delay:${(idx * 0.22).toFixed(2)}s;"></span>`)
+                .join('');
+
+              const hangHtml = cfg.decorIcons
+                .map((ico, idx) => `<span class="festive-hang-item" style="--sway-delay:${(idx * 0.35).toFixed(2)}s;">${ico}</span>`)
+                .join('');
+
+              const fSet = floaterSets[safeKey] || floaterSets.christmas;
+              const floatHtml = Array.from({ length: 7 }, (_, i) => {
+                const ico = fSet.icons[i % fSet.icons.length];
+                const leftPct = 8 + i * 13.5 + (i % 2 === 0 ? -2 : 2);
+                const size = 14 + (i % 3) * 4;
+                const dur = 10 + (i % 4) * 2.5;
+                const delay = -(i * 1.9);
+                const sway = i % 2 === 0 ? '16px' : '-16px';
+                const op = (0.28 + (i % 3) * 0.1).toFixed(2);
+                return `<span class="festive-floater ${fSet.rising ? 'is-rising' : ''}" style="left:${leftPct.toFixed(1)}%;--f-size:${size}px;--f-dur:${dur}s;--f-delay:${delay}s;--f-sway:${sway};--f-opacity:${op};">${ico}</span>`;
+              }).join('');
+
+              const corners = cornerIcons[safeKey] || ['✨', '✨'];
+              const dragonHtml = safeKey === 'cny'
+                ? `<div class="cny-dragon-runner" aria-hidden="true">
+                     <span class="cny-dragon-seg is-tail"></span>
+                     <span class="cny-dragon-seg is-mid"></span>
+                     <span class="cny-dragon-seg"></span>
+                     <span class="cny-dragon-head">🐉</span>
+                   </div>`
+                : '';
+
+              dom.festiveDecor.innerHTML = `
+                <div class="festive-garland-line"></div>
+                <div class="festive-garland-lights">${bulbHtml}</div>
+                <div class="festive-garland-dots">${hangHtml}</div>
+                <div class="festive-float-layer">${floatHtml}</div>
+                ${dragonHtml}
+                <span class="festive-corner-aura is-left">${corners[0]}</span>
+                <span class="festive-corner-aura is-right">${corners[1]}</span>
+              `;
+              dom.festiveDecor.classList.add('is-active');
+            } else {
+              dom.festiveDecor.classList.remove('is-active');
+              dom.festiveDecor.innerHTML = '';
+            }
+          }
+
+          if (dom.festiveThemeLabel) {
+            dom.festiveThemeLabel.textContent = cfg.label;
+          }
+
+          const activeStyles = {
+            christmas: 'border-emerald-400 bg-emerald-400/20 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.3)]',
+            yalda: 'border-rose-400 bg-rose-400/20 text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.3)]',
+            cny: 'border-amber-400 bg-amber-400/20 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.3)]',
+            halloween: 'border-orange-400 bg-orange-400/20 text-orange-200 shadow-[0_0_12px_rgba(249,115,22,0.3)]',
+            default: 'border-cyan-400 bg-cyan-400/20 text-cyan-200 shadow-[0_0_12px_rgba(0,242,254,0.28)]'
+          };
+          const idleStyle = 'border-white/10 bg-white/5 text-slate-300';
+
+          document.querySelectorAll('.festive-btn').forEach((btn) => {
+            const k = btn.dataset.festive;
+            const isSel = k === safeKey;
+            const widthCls = k === 'default' ? 'w-full ' : '';
+            btn.className = `festive-btn ${widthCls}py-2 rounded-xl text-[11px] font-bold border transition-all ${
+              isSel ? (activeStyles[k] || activeStyles.default) : idleStyle
+            }`;
+          });
+
+          weatherEngine.setFestiveTheme(safeKey);
+          renderSongList(false);
+          wakeAnimationLoop();
+
+          if (save) persistState();
+          if (notify) showToast(cfg.toast);
+        }
+
+        // =========================================
+        // 9. PLAYER UI & TRACK SWITCHING AURA
+        // =========================================
+        function applyTrackColors(track) {
+          const root = document.documentElement;
+          root.style.setProperty('--track-1', track.c1);
+          root.style.setProperty('--track-2', track.c2);
+          root.style.setProperty('--track-3', track.c3 || track.c2);
+          root.style.setProperty('--track-glow', track.glow);
+          liquidWaveProgress.setCol

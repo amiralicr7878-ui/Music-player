@@ -1,0 +1,73 @@
+= 'scale(1) translateZ(0)';
+                requestAnimationFrame(() => {
+                  dom.nowPlayingOverlay.style.transition = '';
+                  dom.nowPlayingOverlay.style.pointerEvents = '';
+                  dom.nowPlayingOverlay.style.visibility = '';
+                  dom.nowPlayingOverlay.style.opacity = '';
+                  dom.nowPlayingOverlay.style.transform = '';
+                });
+              }
+            } catch (_) {}
+          }, 120);
+        });
+
+        // Expose bridge for native Android WebView auto-scanned tracks
+        window.applyAutoScannedTracks = async function (scannedTracks) {
+          if (!Array.isArray(scannedTracks) || !scannedTracks.length) return;
+          const nowBase = Date.now();
+          const existingIds = new Set(state.tracks.map((t) => t.id));
+          const processed = await Promise.all(
+            scannedTracks.map(async (item, i) => {
+              const id = item.id || `auto-${nowBase}-${i}`;
+              const title = item.title || 'آهنگ ناشناس';
+              const artist = item.artist || 'خواننده ناشناس';
+              const seed = `${title}-${artist}`;
+              const colors = item.coverUrl
+                ? await extractColorsFromCover(item.coverUrl, seed)
+                : generateFallbackColors(seed);
+              return {
+                id,
+                title,
+                artist,
+                album: item.album || 'Local Audio',
+                duration: Number(item.duration) || 180,
+                liked: Boolean(item.liked),
+                addedAt: item.addedAt || nowBase + (scannedTracks.length - i),
+                coverUrl: item.coverUrl || null,
+                fileUrl: item.fileUrl || item.url || null,
+                c1: colors.c1,
+                c2: colors.c2,
+                c3: colors.c3 || colors.c2,
+                glow: colors.glow
+              };
+            })
+          );
+
+          const fresh = processed.filter((t) => !existingIds.has(t.id));
+          if (fresh.length) {
+            state.tracks.push(...fresh);
+            setSortOrder(state.sortOrder, false, false, false);
+            renderArtistFilterBar();
+            updatePlayerUI();
+            persistState();
+          }
+        };
+      }
+
+      function bootApp() {
+        try {
+          initApp();
+        } catch (err) {
+          console.error('Liquid Neon init error:', err);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootApp);
+      } else {
+        bootApp();
+      }
+    })();
+  </script>
+</body>
+</html>

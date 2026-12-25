@@ -1,0 +1,302 @@
+join="round">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                    </svg>
+                  </button>
+                  <button type="button" data-del-id="${track.id}" aria-label="حذف آهنگ" title="حذف آهنگ" class="card-del-btn">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                      <path d="M10 11v6" />
+                      <path d="M14 11v6" />
+                      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            `;
+
+            const likeBtn = card.querySelector(`[data-like-id="${track.id}"]`);
+            likeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+            likeBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleTrackLike(track.id, likeBtn);
+            });
+
+            const delBtn = card.querySelector(`[data-del-id="${track.id}"]`);
+            delBtn.addEventListener('pointerdown', (e) => {
+              e.stopPropagation();
+            });
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              deleteTrackById(track.id, card, delBtn);
+            });
+
+            let longPressTimer = null;
+            let longPressTriggered = false;
+            let isDragging = false;
+            let dragArmed = false;
+            let pressStartX = 0;
+            let pressStartY = 0;
+            let dragStartY = 0;
+            let dragStartScrollTop = 0;
+            let dragAllCards = [];
+            let dragStartIndex = -1;
+            let dragTargetIndex = -1;
+            let dragItemStride = 0;
+            let dragRafId = null;
+            let latestClientY = 0;
+            let listRect = null;
+
+            const applyDragFrame = () => {
+              dragRafId = null;
+              if (!isDragging) return;
+
+              // Auto-scroll when pointer is near top or bottom edge of the song list
+              let autoScrolling = false;
+              if (listRect && dom.songList) {
+                const edgeThreshold = 68;
+                const distTop = latestClientY - listRect.top;
+                const distBottom = listRect.bottom - latestClientY;
+                const maxScroll = Math.max(0, dom.songList.scrollHeight - dom.songList.clientHeight);
+                const prevScroll = dom.songList.scrollTop;
+
+                if (distTop < edgeThreshold && prevScroll > 0) {
+                  const intensity = Math.max(0, Math.min(1, (edgeThreshold - distTop) / edgeThreshold));
+                  dom.songList.scrollTop = Math.max(0, prevScroll - (1.84 + intensity * 11.04));
+                  autoScrolling = dom.songList.scrollTop !== prevScroll;
+                } else if (distBottom < edgeThreshold && prevScroll < maxScroll) {
+                  const intensity = Math.max(0, Math.min(1, (edgeThreshold - distBottom) / edgeThreshold));
+                  dom.songList.scrollTop = Math.min(maxScroll, prevScroll + (1.84 + intensity * 11.04));
+                  autoScrolling = dom.songList.scrollTop !== prevScroll;
+                }
+              }
+
+              const scrollDelta = dom.songList ? (dom.songList.scrollTop - dragStartScrollTop) : 0;
+              const dy = (latestClientY - dragStartY) + scrollDelta;
+              card.style.setProperty('--drag-y', `${dy.toFixed(1)}px`);
+
+              const offsetSlots = Math.round(dy / Math.max(36, dragItemStride));
+              const nextTarget = Math.max(0, Math.min(dragAllCards.length - 1, dragStartIndex + offsetSlots));
+
+              if (nextTarget !== dragTargetIndex) {
+                dragTargetIndex = nextTarget;
+                dragAllCards.forEach((otherCard, i) => {
+                  if (i === dragStartIndex) return;
+                  let shiftY = 0;
+                  if (dragStartIndex < dragTargetIndex && i > dragStartIndex && i <= dragTargetIndex) {
+                    shiftY = -dragItemStride;
+                  } else if (dragStartIndex > dragTargetIndex && i >= dragTargetIndex && i < dragStartIndex) {
+                    shiftY = dragItemStride;
+                  }
+                  otherCard.style.transform = shiftY ? `translate3d(0, ${shiftY.toFixed(1)}px, 0)` : '';
+                });
+              }
+
+              if (autoScrolling) {
+                dragRafId = requestAnimationFrame(applyDragFrame);
+              }
+            };
+
+            const onWindowTouchMove = (touchEvt) => {
+              if ((dragArmed || isDragging) && touchEvt.cancelable) {
+                touchEvt.preventDefault();
+              }
+            };
+
+            const onWindowPointerMove = (moveEvt) => {
+              if (longPressTimer && !dragArmed) {
+                if (Math.hypot(moveEvt.clientX - pressStartX, moveEvt.clientY - pressStartY) > 14) {
+                  clearTimeout(longPressTimer);
+                  longPressTimer = null;
+                  card.classList.remove('is-spring-pressing');
+                  window.removeEventListener('pointermove', onWindowPointerMove);
+                  window.removeEventListener('touchmove', onWindowTouchMove);
+                  window.removeEventListener('pointerup', onWindowPointerUp);
+                  window.removeEventListener('pointercancel', onWindowPointerUp);
+                }
+                return;
+              }
+
+              if (dragArmed && !isDragging && state.sortOrder === 'custom') {
+                if (Math.hypot(moveEvt.clientX - pressStartX, moveEvt.clientY - pressStartY) > 5) {
+                  isDragging = true;
+                  dragStartY = moveEvt.clientY;
+                  latestClientY = moveEvt.clientY;
+                  dragStartScrollTop = dom.songList ? dom.songList.scrollTop : 0;
+                  listRect = dom.songList ? dom.songList.getBoundingClientRect() : null;
+                  card.classList.remove('is-actions-revealed', 'is-spring-pressing');
+                  revealedActionsTrackId = null;
+
+                  dragAllCards = Array.from(dom.songList.querySelectorAll('.song-card'));
+                  dragStartIndex = dragAllCards.indexOf(card);
+                  dragTargetIndex = dragStartIndex;
+
+                  if (dragStartIndex !== -1) {
+                    const rects = dragAllCards.map((c) => c.getBoundingClientRect());
+                    dragItemStride = rects.length > 1
+                      ? Math.abs(rects[1].top - rects[0].top)
+                      : rects[0].height + 10;
+
+                    dom.songList.classList.add('is-drag-active');
+                    card.classList.add('is-dragging');
+                    card.style.setProperty('--drag-y', '0px');
+                    dragAllCards.forEach((c, i) => {
+                      if (i !== dragStartIndex) c.classList.add('drag-shift');
+                    });
+                  }
+                }
+              }
+
+              if (isDragging) {
+                if (moveEvt.cancelable) moveEvt.preventDefault();
+                latestClientY = moveEvt.clientY;
+                if (!dragRafId) {
+                  dragRafId = requestAnimationFrame(applyDragFrame);
+                }
+              }
+            };
+
+            const onWindowPointerUp = () => {
+              clearTimeout(longPressTimer);
+              longPressTimer = null;
+              window.removeEventListener('pointermove', onWindowPointerMove);
+              window.removeEventListener('touchmove', onWindowTouchMove);
+              window.removeEventListener('pointerup', onWindowPointerUp);
+              window.removeEventListener('pointercancel', onWindowPointerUp);
+
+              if (dragRafId) {
+                cancelAnimationFrame(dragRafId);
+                dragRafId = null;
+              }
+
+              card.classList.remove('is-spring-pressing');
+              card.style.touchAction = '';
+              dom.songList.classList.remove('is-drag-active');
+
+              if (isDragging) {
+                isDragging = false;
+                dragArmed = false;
+                card.classList.remove('is-dragging');
+                card.style.removeProperty('--drag-y');
+                dragAllCards.forEach((c) => {
+                  c.classList.remove('drag-shift');
+                  c.style.transform = '';
+                });
+
+                if (dragTargetIndex !== -1 && dragStartIndex !== -1 && dragTargetIndex !== dragStartIndex) {
+                  const activeTrackId = currentTrack() ? currentTrack().id : null;
+                  const movedTrack = filtered[dragStartIndex].track;
+                  const targetTrack = filtered[dragTargetIndex].track;
+
+                  const fromRealIdx = state.tracks.indexOf(movedTrack);
+                  if (fromRealIdx !== -1) {
+                    state.tracks.splice(fromRealIdx, 1);
+                    let toRealIdx = state.tracks.indexOf(targetTrack);
+                    if (dragTargetIndex > dragStartIndex) toRealIdx += 1;
+                    state.tracks.splice(Math.max(0, toRealIdx), 0, movedTrack);
+
+                    if (activeTrackId) {
+                      const found = state.tracks.findIndex((t) => t.id === activeTrackId);
+                      if (found !== -1) state.currentIndex = found;
+                    }
+                    persistState();
+                    renderSongList(false);
+                    showToast('ترتیب آهنگ‌ها ذخیره شد ✋');
+                  }
+                }
+              } else {
+                dragArmed = false;
+              }
+            };
+
+            card.addEventListener('pointerdown', (e) => {
+              if (e.target.closest('[data-like-id]') || e.target.closest('[data-del-id]') || e.target.closest('[data-drag-handle]')) return;
+              longPressTriggered = false;
+              isDragging = false;
+              dragArmed = false;
+              pressStartX = e.clientX;
+              pressStartY = e.clientY;
+              card.classList.remove('spring-tap-rebound');
+              card.classList.add('is-spring-pressing');
+
+              window.addEventListener('pointermove', onWindowPointerMove, { passive: false });
+              window.addEventListener('touchmove', onWindowTouchMove, { passive: false });
+              window.addEventListener('pointerup', onWindowPointerUp);
+              window.addEventListener('pointercancel', onWindowPointerUp);
+
+              clearTimeout(longPressTimer);
+              longPressTimer = setTimeout(() => {
+                longPressTimer = null;
+                longPressTriggered = true;
+                dragArmed = state.sortOrder === 'custom';
+                card.classList.remove('is-spring-pressing');
+                if (dragArmed) {
+                  card.style.touchAction = 'none';
+                  dom.songList.classList.add('is-drag-active');
+                }
+                collapseRevealedActions(track.id);
+                revealedActionsTrackId = track.id;
+                card.classList.add('is-actions-revealed');
+                if (navigator.vibrate) {
+                  try { navigator.vibrate(22); } catch (_) {}
+                }
+              }, 320);
+            });
+
+            card.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+            });
+
+            card.addEventListener('click', (e) => {
+              if (e.target.closest('[data-like-id]') || e.target.closest('[data-del-id]') || e.target.closest('[data-drag-handle]')) return;
+              if (longPressTriggered) {
+                longPressTriggered = false;
+                return;
+              }
+              if (revealedActionsTrackId) {
+                collapseRevealedActions();
+                return;
+              }
+
+              const nowMs = Date.now();
+              const isRapidDoubleTap = lastTapTrackId === track.id && (nowMs - lastTapTime) < 480;
+              lastTapTrackId = track.id;
+              lastTapTime = nowMs;
+
+              if (dom.songList) {
+                dom.songList.querySelectorAll('.song-card.is-playing').forEach((el) => {
+                  if (el !== card) el.classList.remove('is-playing');
+                });
+              }
+              card.classList.add('is-playing');
+              triggerCardSpringRebound(card);
+
+              if (idx === state.currentIndex) {
+                if (isRapidDoubleTap) {
+                  if (!audioEngine.isPlaying) {
+                    audioEngine.play();
+                    syncPlayIcons();
+                    persistState(true);
+                  }
+                  triggerMiniPlayerWave();
+                  return;
+                }
+                togglePlayPause();
+                triggerMiniPlayerWave();
+              } else {
+                clearTimeout(pendingSelectTimer);
+                pendingSelectTimer = setTimeout(() => {
+                  pendingSelectTimer = null;
+                  selectTrack(idx, true);
+                }, 140);
+              }
+            });
+
+            frag.appendChild(card);
+          });
+
+          dom.songList.innerHTML = '';
+          dom.songList.appendChild(frag);
+        }
+
+        document.addEvent

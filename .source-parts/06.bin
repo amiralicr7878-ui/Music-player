@@ -1,0 +1,232 @@
+(0\,242\,254\,0\.3\)\] {
+      box-shadow: 0 0 14px rgba(0, 242, 254, 0.3);
+    }
+    .shadow-\[0_0_12px_rgba\(0\,242\,254\,0\.28\)\] {
+      box-shadow: 0 0 12px rgba(0, 242, 254, 0.28);
+    }
+    .shadow-\[0_0_12px_rgba\(16\,185\,129\,0\.3\)\] {
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+    }
+    .shadow-\[0_0_12px_rgba\(244\,63\,94\,0\.3\)\] {
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.3);
+    }
+    .shadow-\[0_0_12px_rgba\(245\,158\,11\,0\.3\)\] {
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+    }
+    .shadow-\[0_0_12px_rgba\(249\,115\,22\,0\.3\)\] {
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.3);
+    }
+    .drop-shadow {
+      filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.1)) drop-shadow(0 1px 1px rgb(0 0 0 / 0.06));
+    }
+    .drop-shadow-\[0_8px_18px_rgba\(0\,0\,0\,0\.35\)\] {
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+    }
+
+    /* Transitions, Transforms & Animations */
+    .transition-all {
+      transition-property: all;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 150ms;
+    }
+    .transition-colors {
+      transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 150ms;
+    }
+    .transition-transform {
+      transition-property: transform;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 150ms;
+    }
+    .active\:scale-90:active { transform: scale(0.9); }
+    .active\:scale-95:active { transform: scale(0.95); }
+
+    @keyframes tw-pulse {
+      50% { opacity: 0.5; }
+    }
+    .animate-pulse {
+      animation: tw-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Interactivity */
+    .cursor-pointer { cursor: pointer; }
+    .pointer-events-none { pointer-events: none; }
+    .touch-none { touch-action: none; }
+  </style>
+</head>
+<body>
+  <div class="stage-wrapper">
+    <div id="appShell" class="app-shell">
+      <!-- Ambient Backdrop & Wallpaper -->
+      <div id="bgWallpaper" class="bg-wallpaper"></div>
+      <div class="ambient-orb ambient-orb-1"></div>
+      <div class="ambient-orb ambient-orb-2"></div>
+      <div id="festiveDecor" class="festive-decor" aria-hidden="true"></div>
+
+      <!-- Low-Power Neon Snow & Rain Canvas -->
+      <canvas id="weatherCanvas"></canvas>
+
+      <!-- Floating Toast Pill -->
+      <div id="toastPill" class="toast-pill flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full" style="background: var(--accent-1); box-shadow: 0 0 8px var(--accent-1);"></span>
+        <span id="toastText">لیکویید نئون آماده است</span>
+      </div>
+
+      <!-- Theme Color Emerging & Swallowed Pill -->
+      <div id="themeSwallowToast" class="theme-swallow-toast" aria-live="polite">
+        <span id="themeSwallowDot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background: var(--accent-1); box-shadow: 0 0 10px var(--accent-1);"></span>
+        <span id="themeSwallowText">طیف نئون</span>
+      </div>
+
+      <!-- =====================================
+           MAIN SCREEN
+           ===================================== -->
+      <div id="mainScreen" class="main-screen px-4 pt-3 pb-4">
+        <!-- 1. Top Status Bar -->
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <div class="glass-panel rounded-full px-3 py-1 flex items-center gap-2 text-xs font-semibold">
+            <span id="batteryText" class="text-slate-100">84%</span>
+            <span class="inline-flex items-center w-5 h-3 rounded-sm border border-cyan-300/70 p-[1.5px]">
+              <span id="batteryBar" class="block h-full rounded-[1px]" style="width: 84%; background: var(--accent-1);"></span>
+            </span>
+          </div>
+          <div class="glass-panel rounded-full px-3 py-1 flex items-center gap-2 text-xs font-bold tracking-wider">
+            <span id="clockText">19:19</span>
+            <span class="w-2 h-2 rounded-full" style="background: var(--accent-1); box-shadow: 0 0 8px var(--accent-1);"></span>
+          </div>
+        </div>
+
+        <!-- 2. Brand Title & Action Buttons -->
+        <div class="flex items-center justify-between gap-2 mb-3.5 shrink-0">
+          <div class="leading-tight flex items-center gap-1.5">
+            <h1 class="text-2xl font-black neon-title-text tracking-tight">لیکویید نئون</h1>
+            <span id="festiveTitleBadge" class="festive-title-badge hidden" aria-hidden="true"></span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="themeBtn" type="button" title="تغییر طیف نئونی" class="icon-btn-glass theme-btn-ring w-10 h-10 text-cyan-300">
+              <svg id="themeBtnIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+              </svg>
+            </button>
+
+            <button id="settingsBtn" type="button" title="تنظیمات" class="icon-btn-glass w-10 h-10 text-slate-200">
+              <svg id="settingsGearIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+
+            <button id="addTrackBtn" type="button" class="icon-btn-glass px-3.5 h-10 gap-1.5 text-xs font-bold text-slate-100">
+              <span class="text-base leading-none" style="color: var(--accent-1);">+</span>
+              <span>افزودن آهنگ</span>
+            </button>
+            <input id="audioFileInput" type="file" accept="audio/*" multiple class="hidden" />
+          </div>
+        </div>
+
+        <!-- 3. Search Bar -->
+        <div class="glass-panel rounded-full px-3.5 py-2.5 flex items-center gap-2.5 mb-3 shrink-0">
+          <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="جستجوی سریع نام آهنگ یا خواننده..." class="w-full bg-transparent border-none outline-none text-xs text-slate-100 placeholder:text-slate-400" />
+          <button id="clearSearchBtn" type="button" class="hidden text-slate-400 hover:text-white text-sm px-1">✕</button>
+        </div>
+
+        <!-- 4. Unified Segmented Category Tabs -->
+        <div class="segmented-tabs-container mb-3 shrink-0" id="categoryTabs" data-active-tab="all">
+          <div id="tabGlider" class="segmented-glider"></div>
+          <button type="button" data-tab="all" data-tab-index="0" class="tab-btn segmented-tab-btn is-active">
+            <span class="tab-ico">🎵</span>
+            <span>همه آهنگ‌ها</span>
+          </button>
+          <button type="button" data-tab="favorites" data-tab-index="1" class="tab-btn segmented-tab-btn">
+            <span class="tab-ico text-pink-400">♥</span>
+            <span>علاقه‌مندی‌ها</span>
+          </button>
+          <button type="button" data-tab="artists" data-tab-index="2" class="tab-btn segmented-tab-btn">
+            <span class="tab-ico">🎤</span>
+            <span>خواننده‌ها</span>
+          </button>
+        </div>
+
+        <!-- Artist Filter Chips (visible only on Artists tab) -->
+        <div id="artistFilterBar" class="hidden flex items-center gap-2 overflow-x-auto pb-2 mb-1 shrink-0 song-list-scroll"></div>
+
+        <!-- 5. Song List -->
+        <div id="songList" class="song-list-scroll flex-1 space-y-2.5 pb-3"></div>
+
+        <!-- 6. Bottom Floating Mini-Player -->
+        <div id="miniPlayer" class="mini-player mt-2 px-3 py-2.5 flex items-center justify-between gap-2.5 shrink-0">
+          <!-- Right side (RTL): Cover + Track Info -->
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <div id="miniCover" class="w-12 h-12 rounded-2xl shrink-0 overflow-hidden flex items-center justify-center shadow-lg" style="background: linear-gradient(135deg, var(--track-1), var(--track-2));">
+              <svg class="w-6 h-6 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+              </svg>
+            </div>
+            <div class="min-w-0 text-right">
+              <div id="miniTitle" class="text-sm font-bold text-white truncate">Midnight Liquid</div>
+              <div id="miniArtist" class="text-[11px] text-slate-300/80 truncate">Neon Pulse</div>
+            </div>
+          </div>
+
+          <!-- Left side (RTL): Controls -->
+          <div class="flex items-center gap-1.5 shrink-0" dir="ltr">
+            <button id="miniPrevBtn" type="button" aria-label="قبلی" class="icon-btn-glass w-9 h-9 text-slate-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>
+            </button>
+            <button id="miniPlayBtn" type="button" aria-label="پخش یا توقف" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-950 shadow-lg transition-transform active:scale-90" style="background: linear-gradient(135deg, var(--track-1), var(--track-2)); box-shadow: 0 4px 16px var(--track-glow);">
+              <span id="miniPlayIconWrap" class="play-icon-morph w-5 h-5">
+                <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
+              </span>
+            </button>
+            <button id="miniNextBtn" type="button" aria-label="بعدی" class="icon-btn-glass w-9 h-9 text-slate-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================
+           FULL-SCREEN NOW PLAYING OVERLAY
+           ===================================== -->
+      <div id="nowPlayingOverlay" class="now-playing-overlay px-5 pt-4 pb-3 justify-between">
+        <!-- Drag Handle & Top Header -->
+        <div id="npTopHeader" class="np-stagger np-stagger-1 shrink-0">
+          <div class="w-11 h-1.5 rounded-full bg-white/20 mx-auto mb-4"></div>
+          <div class="flex items-center justify-between">
+            <button id="closeNowPlayingBtn" type="button" aria-label="بستن" class="icon-btn-glass w-10 h-10 text-slate-200">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div class="glass-panel rounded-full px-3.5 py-1.5 text-[11px] font-bold flex items-center gap-2" style="color: var(--track-1);">
+              <span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--track-1); box-shadow: 0 0 8px var(--track-1);"></span>
+              <span>در حال پخش • Now Bar فعال</span>
+            </div>
+
+            <button id="npHeartBtn" type="button" aria-label="علاقه‌مندی" class="icon-btn-glass heart-btn w-10 h-10 text-slate-200">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Center Cover Artwork -->
+        <div class="my-auto py-2 flex flex-col items-center w-full">
+          <div id="npCoverOrbitWrap" class="np-cover-orbit-wrap">
+            <div id="npAuraBurst" class="np-aura-burst"></div>
+            <div id="npAuraRing" class="np-aura-ring"></div>
+            <div id="npCoverCard" class="np-cover-card">
+              <div id="npCoverInner" class="np-cover-inner">
+                <img id="npCoverImg" class="hidden absolute inset-0 w-full h-full object-cover z-0" alt="کاور آهنگ" />
+                <div id="npCoverScrim" class="hidden absolute inset-0 z-[1] pointer-events-none" style="background: linear-gradient(180deg, rgba(0,0,0,0.06) 45%, rgba(0,0,0,0.64) 100%);"></div>
+                <div id="npCoverNoteIcon" class="relative z-[2]">
+                  <s

@@ -1,0 +1,318 @@
+  dom.bgWallpaper.style.opacity = '0.42';
+          persistState();
+          showToast('پس‌زمینه به حالت پیش‌فرض برگشت');
+        });
+
+        dom.addTrackBtn.addEventListener('click', () => dom.audioFileInput.click());
+        dom.audioFileInput.addEventListener('change', async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          const palettes = [
+            ['#38bdf8', '#818cf8', '#c084fc', 'rgba(56, 189, 248, 0.55)'],
+            ['#fb7185', '#f97316', '#facc15', 'rgba(251, 113, 133, 0.55)'],
+            ['#34d399', '#14b8a6', '#06b6d4', 'rgba(52, 211, 153, 0.55)']
+          ];
+
+          const nowBase = Date.now();
+          let firstAddedId = null;
+
+          const createdTracks = await Promise.all(
+            files.map(async (file, i) => {
+              const trackId = `local-${nowBase}-${i}`;
+              await saveMediaBlob(`audio:${trackId}`, file);
+              const url = URL.createObjectURL(file);
+              const cleanName = file.name.replace(/\.[^/.]+$/, '');
+              const pal = palettes[(state.tracks.length + i) % palettes.length];
+              const meta = await extractAudioMetadata(file);
+              if (meta.coverBlob) {
+                await saveMediaBlob(`cover:${trackId}`, meta.coverBlob);
+              }
+              const seed = `${meta.title || cleanName}-${meta.artist || ''}`;
+              const coverColors = meta.coverUrl ? await extractColorsFromCover(meta.coverUrl, seed) : null;
+
+              const newTrack = {
+                id: trackId,
+                title: meta.title || cleanName,
+                artist: meta.artist || 'آهنگ دستگاه شما',
+                album: 'Local Audio',
+                duration: 180,
+                liked: false,
+                addedAt: nowBase + (files.length - i),
+                coverUrl: meta.coverUrl || null,
+                c1: coverColors ? coverColors.c1 : pal[0],
+                c2: coverColors ? coverColors.c2 : pal[1],
+                c3: coverColors ? coverColors.c3 : pal[2],
+                glow: coverColors ? coverColors.glow : pal[3],
+                fileUrl: url
+              };
+
+              const probe = new Audio(url);
+              probe.addEventListener('loadedmetadata', () => {
+                if (isFinite(probe.duration) && probe.duration > 0) {
+                  newTrack.duration = Math.round(probe.duration);
+                  renderSongList();
+                  if (currentTrack() && currentTrack().id === newTrack.id) {
+                    dom.npDuration.textContent = formatTime(newTrack.duration);
+                  }
+                  persistState();
+                }
+              });
+
+              return newTrack;
+            })
+          );
+
+          if (createdTracks.length) {
+            firstAddedId = createdTracks[0].id;
+            state.tracks.push(...createdTracks);
+            setSortOrder(state.sortOrder, false, false, false);
+            const targetIdx = state.tracks.findIndex((t) => t.id === firstAddedId);
+            selectTrack(targetIdx !== -1 ? targetIdx : 0, true);
+            renderArtistFilterBar();
+            persistState();
+            showToast(`${files.length} آهنگ با موفقیت اضافه شد 🎵`);
+          }
+          dom.audioFileInput.value = '';
+        });
+
+        dom.miniPlayBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePlayPause();
+        });
+        dom.miniNextBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          nextTrack();
+        });
+        dom.miniPrevBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          prevTrack();
+        });
+        dom.miniPlayer.addEventListener('click', () => openNowPlaying());
+
+        dom.closeNowPlayingBtn.addEventListener('click', () => closeNowPlaying());
+        dom.npPlayBtn.addEventListener('click', () => togglePlayPause());
+        dom.npNextBtn.addEventListener('click', () => nextTrack());
+        dom.npPrevBtn.addEventListener('click', () => prevTrack());
+        dom.npHeartBtn.addEventListener('click', () => {
+          const cur = currentTrack();
+          if (cur) toggleTrackLike(cur.id, dom.npHeartBtn);
+        });
+        dom.shuffleBtn.addEventListener('click', () => {
+          state.shuffle = !state.shuffle;
+          dom.shuffleBtn.style.color = state.shuffle ? 'var(--track-1)' : '';
+          persistState();
+          showToast(state.shuffle ? 'پخش تصادفی روشن شد 🔀' : 'پخش تصادفی خاموش شد');
+        });
+        dom.repeatBtn.addEventListener('click', () => {
+          state.repeat = !state.repeat;
+          dom.repeatBtn.style.color = state.repeat ? 'var(--track-1)' : '';
+          persistState();
+          showToast(state.repeat ? 'تکرار آهنگ روشن شد 🔁' : 'تکرار آهنگ خاموش شد');
+        });
+
+        let topTouchY = 0;
+        dom.npTopHeader.addEventListener('touchstart', (e) => {
+          topTouchY = e.touches[0].clientY;
+        }, { passive: true });
+        dom.npTopHeader.addEventListener('touchend', (e) => {
+          const dy = e.changedTouches[0].clientY - topTouchY;
+          if (dy > 48) closeNowPlaying();
+        }, { passive: true });
+
+        let coverTouchX = 0;
+        dom.npCoverCard.addEventListener('touchstart', (e) => {
+          coverTouchX = e.touches[0].clientX;
+        }, { passive: true });
+        dom.npCoverCard.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].clientX - coverTouchX;
+          if (Math.abs(dx) > 45) {
+            if (dx < 0) nextTrack();
+            else prevTrack();
+          }
+        }, { passive: true });
+
+        window.addEventListener('resize', () => {
+          updateCachedRects();
+          weatherEngine.resize();
+          liquidWaveProgress.resize();
+          if (dom.categoryTabs) {
+            const currentBtn = dom.categoryTabs.querySelector('.tab-btn.is-active');
+            if (currentBtn) updateTabGlider(currentBtn, false);
+          }
+        });
+
+        // =========================================
+        // 14. LOW-BATTERY ANIMATION LOOP & VISIBILITY PAUSE
+        // =========================================
+        let rafId = null;
+        let lastFrameTime = 0;
+        let lastWeatherDrawTime = 0;
+        let lastWaveDrawTime = 0;
+        let lastEqDrawTime = 0;
+
+        function syncAppPauseState() {
+          const isHidden = document.hidden || document.visibilityState === 'hidden';
+          document.body.classList.toggle('is-app-paused', isHidden);
+          if (isHidden) {
+            persistState(true);
+            if (rafId) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+          } else {
+            lastFrameTime = performance.now();
+            audioEngine.lastTick = performance.now();
+            if (!rafId) {
+              rafId = requestAnimationFrame(animateLoop);
+            }
+          }
+        }
+
+        document.addEventListener('visibilitychange', syncAppPauseState);
+        window.addEventListener('pagehide', () => persistState(true));
+        window.addEventListener('beforeunload', () => persistState(true));
+
+        function animateLoop(now) {
+          rafId = null;
+          if (document.hidden) return;
+
+          if (!lastFrameTime) lastFrameTime = now;
+          const elapsedMs = Math.min(100, Math.max(0, now - lastFrameTime));
+          const stepScale = elapsedMs / 16.67;
+          lastFrameTime = now;
+
+          audioEngine.update(now);
+
+          const isSettingsOpen =
+            dom.settingsBackdrop &&
+            (dom.settingsBackdrop.classList.contains('open') ||
+              dom.settingsBackdrop.classList.contains('is-opening-droplet') ||
+              dom.settingsBackdrop.classList.contains('is-closing-droplet'));
+
+          const isOverlayBusy =
+            state.nowPlayingOpen ||
+            npTransitioning ||
+            isSettingsOpen ||
+            Boolean(settingsDropletRaf) ||
+            Boolean(tabDropletRaf);
+
+          const weatherInterval = state.powerSaving ? 110 : 85;
+          if (!isOverlayBusy && state.weatherMode !== 'off' && now - lastWeatherDrawTime >= weatherInterval) {
+            const wScale = lastWeatherDrawTime ? Math.min(3, (now - lastWeatherDrawTime) / 33.33) : stepScale;
+            lastWeatherDrawTime = now;
+            weatherEngine.render(wScale);
+          }
+
+          const cur = audioEngine.getCurrentTime();
+          const dur = Math.max(0.1, audioEngine.getDuration());
+          const ratio = Math.max(0, Math.min(1, cur / dur));
+          const waveInterval = state.powerSaving ? 55 : 33;
+
+          if (state.nowPlayingOpen && (now - lastWaveDrawTime >= waveInterval || liquidWaveProgress.isScrubbing)) {
+            const waveScale = lastWaveDrawTime ? Math.min(3, (now - lastWaveDrawTime) / 16.67) : stepScale;
+            lastWaveDrawTime = now;
+            liquidWaveProgress.render(ratio, audioEngine.isPlaying, waveScale);
+            if (!liquidWaveProgress.isScrubbing) {
+              dom.npCurrentTime.textContent = formatTime(cur);
+              dom.npDuration.textContent = formatTime(dur);
+            }
+          }
+
+          const needsContinuousFrames =
+            (!isOverlayBusy && state.weatherMode !== 'off') ||
+            (state.nowPlayingOpen && (audioEngine.isPlaying || liquidWaveProgress.amplitude > 0.02 || liquidWaveProgress.isScrubbing));
+
+          if (needsContinuousFrames) {
+            rafId = requestAnimationFrame(animateLoop);
+          }
+        }
+
+        function wakeAnimationLoop() {
+          if (!document.hidden && !rafId) {
+            lastFrameTime = performance.now();
+            rafId = requestAnimationFrame(animateLoop);
+          }
+        }
+
+        ['pointerdown', 'click', 'input'].forEach((evtName) => {
+          document.addEventListener(evtName, wakeAnimationLoop, { passive: true });
+        });
+
+        // =========================================
+        // 15. BOOTSTRAP WITH SAVED STATE & CACHE
+        // =========================================
+        updateClock();
+        setInterval(updateClock, 30000);
+        initBattery();
+        applyNeonTheme(state.themeIndex, false, false);
+        applyFestiveTheme(state.festiveTheme, false, false);
+        applyGlassSettings(false);
+        setPowerSavingMode(state.powerSaving, false, false);
+        setWeatherMode(state.weatherMode, false, false);
+        setSortOrder(state.sortOrder, false, false, false);
+
+        if (dom.categoryTabs) {
+          dom.categoryTabs.setAttribute('data-active-tab', state.activeTab);
+          const tabBtns = Array.from(dom.categoryTabs.querySelectorAll('.tab-btn'));
+          tabBtns.forEach((b, idx) => {
+            const match = b.dataset.tab === state.activeTab;
+            b.classList.toggle('is-active', match);
+            if (match) activeTabIndex = idx;
+          });
+        }
+
+        if (savedPrefs.currentTrackId) {
+          const foundIdx = state.tracks.findIndex((t) => t.id === savedPrefs.currentTrackId);
+          if (foundIdx !== -1) state.currentIndex = foundIdx;
+        }
+
+        const resumeSec = typeof savedPrefs.currentTime === 'number' && savedPrefs.currentTime > 0
+          ? savedPrefs.currentTime
+          : 0;
+
+        if (currentTrack()) {
+          audioEngine.loadTrack(currentTrack(), false, resumeSec);
+          updatePlayerUI();
+        }
+        renderArtistFilterBar();
+        if (resumeSec > 0) {
+          dom.npCurrentTime.textContent = formatTime(resumeSec);
+        }
+
+        requestAnimationFrame(() => {
+          updateCachedRects();
+          const initialTabBtn = dom.categoryTabs.querySelector('.tab-btn.is-active');
+          if (initialTabBtn) updateTabGlider(initialTabBtn, false);
+          wakeAnimationLoop();
+          liquidWaveProgress.resize();
+
+          // Warm up GPU layers once after first paint to eliminate first-open stutter
+          setTimeout(() => {
+            try {
+              if (dom.settingsBackdrop && !dom.settingsBackdrop.classList.contains('open')) {
+                dom.settingsBackdrop.style.transition = 'none';
+                dom.settingsBackdrop.style.pointerEvents = 'none';
+                dom.settingsBackdrop.style.visibility = 'hidden';
+                dom.settingsBackdrop.style.opacity = '0';
+                if (dom.settingsModal) {
+                  dom.settingsModal.style.transition = 'none';
+                  dom.settingsModal.style.transform = 'scale(1) translate3d(0, 0, 0)';
+                }
+                requestAnimationFrame(() => {
+                  dom.settingsBackdrop.style.transition = '';
+                  dom.settingsBackdrop.style.pointerEvents = '';
+                  dom.settingsBackdrop.style.visibility = '';
+                  dom.settingsBackdrop.style.opacity = '';
+                  if (dom.settingsModal) {
+                    dom.settingsModal.style.transition = '';
+                    dom.settingsModal.style.transform = '';
+                  }
+                });
+              }
+
+              if (dom.nowPlayingOverlay && !state.nowPlayingOpen) {
+                dom.nowPlayingOverlay.style.transition = 'none';
+                dom.nowPlayingOverlay.style.pointerEvents = 'none';
+                dom.nowPlayingOverlay.style.visibility = 'hidden';
+                dom.nowPlayingOverlay.style.opacity = '0';
+                dom.nowPlayingOverlay.style.transform 

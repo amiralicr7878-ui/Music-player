@@ -1,0 +1,371 @@
+ { name: 'طیف نئون: زمردی و اقیانوسی', c1: '#34d399', c2: '#06b6d4', c3: '#3b82f6', glow: 'rgba(52, 211, 153, 0.55)' },
+        { name: 'طیف نئون: بنفش کیهانی', c1: '#c084fc', c2: '#818cf8', c3: '#38bdf8', glow: 'rgba(192, 132, 252, 0.55)' },
+        { name: 'طیف نئون: یاقوتی و آتشین', c1: '#ff2e63', c2: '#ff5f6d', c3: '#ffc371', glow: 'rgba(255, 46, 99, 0.56)' },
+        { name: 'طیف نئون: لیمویی و نعنایی', c1: '#a3e635', c2: '#22c55e', c3: '#06b6d4', glow: 'rgba(163, 230, 53, 0.54)' },
+        { name: 'طیف نئون: غروب استوایی', c1: '#ff6b6b', c2: '#f97316', c3: '#d946ef', glow: 'rgba(249, 115, 22, 0.56)' },
+        { name: 'طیف نئون: آبی برقی و نیلی', c1: '#38bdf8', c2: '#3b82f6', c3: '#6366f1', glow: 'rgba(56, 189, 248, 0.56)' },
+        { name: 'طیف نئون: شفق قطبی', c1: '#2dd4bf', c2: '#38bdf8', c3: '#a855f7', glow: 'rgba(45, 212, 191, 0.55)' },
+        { name: 'طیف نئون: رز گلد و مرجانی', c1: '#fda4af', c2: '#f43f5e', c3: '#fb923c', glow: 'rgba(244, 63, 94, 0.55)' }
+      ];
+
+      const FESTIVE_THEMES = {
+        default: {
+          key: 'default',
+          label: '✨ پیش‌فرض',
+          badge: '',
+          bodyClass: '',
+          toast: 'تم پیش‌فرض لیکویید نئون فعال شد ✨'
+        },
+        christmas: {
+          key: 'christmas',
+          label: '🎄 کریسمس',
+          badge: '🎄',
+          bodyClass: 'theme-christmas',
+          c1: '#10b981',
+          c2: '#fbbf24',
+          c3: '#ef4444',
+          glow: 'rgba(16, 185, 129, 0.56)',
+          decorIcons: ['❄️', '✨', '🎄', '⭐', '❄️'],
+          toast: 'تم کریسمس فعال شد 🎄❄️'
+        },
+        yalda: {
+          key: 'yalda',
+          label: '🍉 شب یلدا',
+          badge: '🍉',
+          bodyClass: 'theme-yalda',
+          c1: '#f43f5e',
+          c2: '#fb7185',
+          c3: '#10b981',
+          glow: 'rgba(244, 63, 94, 0.58)',
+          decorIcons: ['🍉', '✨', '🕯️', '✨', '🍉'],
+          toast: 'تم شب یلدا فعال شد 🍉✨'
+        },
+        cny: {
+          key: 'cny',
+          label: '🏮 سال نو چینی',
+          badge: '🏮',
+          bodyClass: 'theme-cny',
+          c1: '#fbbf24',
+          c2: '#f97316',
+          c3: '#ef4444',
+          glow: 'rgba(245, 158, 11, 0.58)',
+          decorIcons: ['🏮', '✨', '🧧', '✨', '🏮'],
+          toast: 'تم سال نو چینی فعال شد 🏮🧧'
+        },
+        halloween: {
+          key: 'halloween',
+          label: '🎃 هالووین',
+          badge: '🎃',
+          bodyClass: 'theme-halloween',
+          c1: '#f97316',
+          c2: '#c084fc',
+          c3: '#9333ea',
+          glow: 'rgba(249, 115, 22, 0.58)',
+          decorIcons: ['🎃', '✨', '🦇', '✨', '🎃'],
+          toast: 'تم هالووین فعال شد 🎃🦇'
+        }
+      };
+
+      const DEMO_TRACKS = [
+        {
+          id: 'track-1',
+          title: 'Midnight Liquid',
+          artist: 'Neon Pulse',
+          album: 'Liquid Audio',
+          duration: 28,
+          liked: true,
+          addedAt: 6,
+          c1: '#22d3ee',
+          c2: '#6366f1',
+          c3: '#a855f7',
+          glow: 'rgba(34, 211, 238, 0.55)',
+          notes: [220, 261.63, 329.63, 392.0, 329.63, 293.66, 261.63, 246.94],
+          tempo: 112
+        },
+        {
+          id: 'track-2',
+          title: 'Cyber Horizon',
+          artist: 'Aether Wave',
+          album: 'Synth City',
+          duration: 42,
+          liked: true,
+          addedAt: 5,
+          c1: '#f97316',
+          c2: '#ec4899',
+          c3: '#8b5cf6',
+          glow: 'rgba(249, 115, 133, 0.55)',
+          notes: [196, 246.94, 293.66, 392.0, 349.23, 293.66, 246.94, 220],
+          tempo: 120
+        },
+        {
+          id: 'track-3',
+          title: 'Neon Dreams',
+          artist: 'Kuro Glass',
+          album: 'Ambient Lab',
+          duration: 36,
+          liked: false,
+          addedAt: 4,
+          c1: '#10b981',
+          c2: '#06b6d4',
+          c3: '#3b82f6',
+          glow: 'rgba(16, 185, 129, 0.55)',
+          notes: [174.61, 220, 261.63, 349.23, 329.63, 261.63, 220, 196],
+          tempo: 102
+        },
+        {
+          id: 'track-4',
+          title: 'Velvet Eclipse',
+          artist: 'Nova Echo',
+          album: 'Deep Space',
+          duration: 34,
+          liked: false,
+          addedAt: 3,
+          c1: '#facc15',
+          c2: '#f97316',
+          c3: '#e11d48',
+          glow: 'rgba(250, 204, 21, 0.55)',
+          notes: [164.81, 207.65, 246.94, 329.63, 293.66, 246.94, 207.65, 196],
+          tempo: 108
+        },
+        {
+          id: 'track-5',
+          title: 'Astral Drift',
+          artist: 'Lumina Core',
+          album: 'Zero Gravity',
+          duration: 48,
+          liked: true,
+          addedAt: 2,
+          c1: '#e879f9',
+          c2: '#8b5cf6',
+          c3: '#38bdf8',
+          glow: 'rgba(232, 121, 249, 0.55)',
+          notes: [246.94, 293.66, 369.99, 440, 369.99, 329.63, 293.66, 261.63],
+          tempo: 116
+        },
+        {
+          id: 'track-6',
+          title: 'Solaris Duet',
+          artist: 'Neon Pulse & Aether Wave',
+          album: 'Liquid Fusion',
+          duration: 39,
+          liked: true,
+          addedAt: 1,
+          c1: '#06b6d4',
+          c2: '#f43f5e',
+          c3: '#fbbf24',
+          glow: 'rgba(244, 63, 94, 0.55)',
+          notes: [220, 293.66, 329.63, 440, 392, 329.63, 293.66, 261.63],
+          tempo: 118
+        }
+      ];
+
+      // =========================================
+      // 1.2. PERSISTENT STORAGE (localStorage + IndexedDB)
+      // =========================================
+      const STORAGE_PREFS_KEY = 'liquid_neon_prefs_v1';
+      const DB_NAME = 'LiquidNeonMediaDB';
+      const DB_VERSION = 1;
+      const STORE_MEDIA = 'media_blobs';
+
+      const memoryFallbackStore = new Map();
+
+      function readLocalPrefs() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_PREFS_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function writeLocalPrefs(prefsObj) {
+        try {
+          window.localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify(prefsObj));
+        } catch (_) {}
+      }
+
+      function openMediaDB() {
+        return new Promise((resolve) => {
+          try {
+            if (!('indexedDB' in window)) {
+              resolve(null);
+              return;
+            }
+            const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (event) => {
+              const db = event.target.result;
+              if (!db.objectStoreNames.contains(STORE_MEDIA)) {
+                db.createObjectStore(STORE_MEDIA, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function saveMediaBlob(id, blob) {
+        if (!id || !blob) return;
+        memoryFallbackStore.set(id, blob);
+        const db = await openMediaDB();
+        if (!db) return;
+        await new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_MEDIA, 'readwrite');
+            tx.objectStore(STORE_MEDIA).put({ id, blob });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (_) {
+            resolve(false);
+          }
+        });
+      }
+
+      async function getMediaBlob(id) {
+        if (!id) return null;
+        if (memoryFallbackStore.has(id)) {
+          return memoryFallbackStore.get(id);
+        }
+        const db = await openMediaDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_MEDIA, 'readonly');
+            const req = tx.objectStore(STORE_MEDIA).get(id);
+            req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function deleteMediaBlob(id) {
+        if (!id) return;
+        memoryFallbackStore.delete(id);
+        const db = await openMediaDB();
+        if (!db) return;
+        await new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_MEDIA, 'readwrite');
+            tx.objectStore(STORE_MEDIA).delete(id);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (_) {
+            resolve(false);
+          }
+        });
+      }
+
+      // =========================================
+      // 1.5. EMBEDDED AUDIO COVER ART & TAG PARSER
+      // =========================================
+      function decodeId3Text(bytes, encoding) {
+        try {
+          if (!bytes || !bytes.length) return '';
+          if (encoding === 1 || encoding === 2) {
+            let offset = 0;
+            let enc = encoding === 2 ? 'utf-16be' : 'utf-16le';
+            if (bytes.length >= 2) {
+              if (bytes[0] === 0xfe && bytes[1] === 0xff) { enc = 'utf-16be'; offset = 2; }
+              else if (bytes[0] === 0xff && bytes[1] === 0xfe) { enc = 'utf-16le'; offset = 2; }
+            }
+            return new TextDecoder(enc).decode(bytes.subarray(offset)).replace(/\0+$/g, '').trim();
+          }
+          if (encoding === 3) {
+            return new TextDecoder('utf-8').decode(bytes).replace(/\0+$/g, '').trim();
+          }
+          return new TextDecoder('iso-8859-1').decode(bytes).replace(/\0+$/g, '').trim();
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function findImageMagicOffset(bytes, startOffset) {
+        for (let i = Math.max(0, startOffset); i < bytes.length - 4; i++) {
+          if (bytes[i] === 0xff && bytes[i + 1] === 0xd8 && bytes[i + 2] === 0xff) {
+            return { offset: i, mime: 'image/jpeg' };
+          }
+          if (bytes[i] === 0x89 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x4e && bytes[i + 3] === 0x47) {
+            return { offset: i, mime: 'image/png' };
+          }
+          if (
+            i + 11 < bytes.length &&
+            bytes[i] === 0x52 && bytes[i + 1] === 0x49 && bytes[i + 2] === 0x46 && bytes[i + 3] === 0x46 &&
+            bytes[i + 8] === 0x57 && bytes[i + 9] === 0x45 && bytes[i + 10] === 0x42 && bytes[i + 11] === 0x50
+          ) {
+            return { offset: i, mime: 'image/webp' };
+          }
+        }
+        return null;
+      }
+
+      function removeId3Unsync(bytes) {
+        const out = [];
+        for (let i = 0; i < bytes.length; i++) {
+          out.push(bytes[i]);
+          if (bytes[i] === 0xff && i + 1 < bytes.length && bytes[i + 1] === 0x00) {
+            i++;
+          }
+        }
+        return new Uint8Array(out);
+      }
+
+      async function extractAudioMetadata(file) {
+        const result = { coverUrl: null, coverBlob: null, title: null, artist: null };
+        try {
+          const slice = file.size > 24 * 1024 * 1024 ? file.slice(0, 6 * 1024 * 1024) : file;
+          const buffer = await slice.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+          const view = new DataView(buffer);
+
+          if (bytes.length > 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+            const ver = bytes[3];
+            const flags = bytes[5];
+            const globalUnsync = Boolean(flags & 0x80);
+            const tagSize =
+              ((bytes[6] & 0x7f) << 21) |
+              ((bytes[7] & 0x7f) << 14) |
+              ((bytes[8] & 0x7f) << 7) |
+              (bytes[9] & 0x7f);
+            const tagEnd = Math.min(bytes.length, 10 + tagSize);
+
+            let pos = 10;
+            if (flags & 0x40) {
+              if (ver === 4 && pos + 4 <= tagEnd) {
+                const extSize =
+                  ((bytes[pos] & 0x7f) << 21) |
+                  ((bytes[pos + 1] & 0x7f) << 14) |
+                  ((bytes[pos + 2] & 0x7f) << 7) |
+                  (bytes[pos + 3] & 0x7f);
+                pos += extSize;
+              } else if (ver === 3 && pos + 4 <= tagEnd) {
+                pos += 4 + view.getUint32(pos);
+              }
+            }
+
+            while (pos < tagEnd - (ver === 2 ? 6 : 10)) {
+              if (bytes[pos] === 0) break;
+
+              let frameId = '';
+              let frameSize = 0;
+              let headerLen = 10;
+              let frameFlags2 = 0;
+
+              if (ver === 2) {
+                frameId = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2]);
+                frameSize = (bytes[pos + 3] << 16) | (bytes[pos + 4] << 8) | bytes[pos + 5];
+                headerLen = 6;
+              } else {
+                frameId = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+                if (ver === 4) {
+                  frameSize =
+                    ((bytes[pos + 4] & 0x7f) << 21) |
+                    ((bytes[pos + 5] & 0x7f) << 14) |
+                    ((bytes[pos + 6] & 0x7f) << 7) |
+                    (bytes[pos + 7] & 0x7f);
+                  if (pos + 10 + frameSize > tagEnd && view.getUint32(pos + 4) <= tagEnd - (pos + 10)) {
+                    frameSize = view.getUint32(pos + 4);

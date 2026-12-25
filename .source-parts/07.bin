@@ -1,0 +1,192 @@
+vg class="w-16 h-16 text-white drop-shadow-[0_8px_18px_rgba(0,0,0,0.35)]" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Track Title & Artist -->
+          <div class="np-stagger np-stagger-3 text-center mt-5 px-2 w-full">
+            <h2 id="npTitle" class="text-2xl font-extrabold text-white tracking-tight">Midnight Liquid</h2>
+            <p id="npArtist" class="text-xs text-slate-300/80 mt-1 font-medium">Neon Pulse • Liquid Audio</p>
+          </div>
+        </div>
+
+        <!-- Bottom Controls Card with Low-Power Liquid Wave Progress -->
+        <div id="npControlsPanel" class="np-stagger np-stagger-4 np-controls-panel p-4 shrink-0">
+          <!-- Liquid Plasma Progress Bar -->
+          <div class="mb-2" dir="ltr">
+            <div id="waveProgressContainer" class="relative w-full h-11 cursor-pointer touch-none flex items-center">
+              <canvas id="waveProgressCanvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-300/80 px-1 -mt-1">
+              <span id="npCurrentTime">0:00</span>
+              <span id="npDuration">0:28</span>
+            </div>
+          </div>
+
+          <!-- Playback Controls -->
+          <div class="flex items-center justify-between px-2 pt-2" dir="ltr">
+            <button id="shuffleBtn" type="button" title="پخش تصادفی" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-400 hover:text-white transition-colors">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8" />
+                <line x1="4" y1="20" x2="21" y2="3" />
+                <polyline points="21 16 21 21 16 21" />
+                <line x1="15" y1="15" x2="21" y2="21" />
+                <line x1="4" y1="4" x2="9" y2="9" />
+              </svg>
+            </button>
+
+            <button id="npPrevBtn" type="button" aria-label="آهنگ قبلی" class="icon-btn-glass w-12 h-12 text-white">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>
+            </button>
+
+            <button id="npPlayBtn" type="button" aria-label="پخش یا توقف" class="play-main-btn">
+              <span id="npPlayIconWrap" class="play-icon-morph">
+                <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
+              </span>
+            </button>
+
+            <button id="npNextBtn" type="button" aria-label="آهنگ بعدی" class="icon-btn-glass w-12 h-12 text-white">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" /></svg>
+            </button>
+
+            <button id="repeatBtn" type="button" title="تکرار" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-400 hover:text-white transition-colors">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9" />
+                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                <polyline points="7 23 3 19 7 15" />
+                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================
+           SETTINGS LIQUID PORTAL MODAL
+           ===================================== -->
+      <div id="settingsBackdrop" class="settings-backdrop">
+        <div id="settingsModal" class="settings-modal glass-panel space-y-4">
+          <!-- Header -->
+          <div class="settings-stagger settings-stagger-1 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-2xl flex items-center justify-center" style="background: rgba(0, 242, 254, 0.16); color: var(--accent-1);">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-white">تنظیمات</h3>
+                <p class="text-[11px] text-slate-400">شیشه، آب‌وهوا و پس‌زمینه</p>
+              </div>
+            </div>
+            <button id="closeSettingsBtn" type="button" class="icon-btn-glass w-9 h-9 text-slate-300">✕</button>
+          </div>
+
+          <!-- Glass Type & Opacity -->
+          <div class="settings-stagger settings-stagger-2 glass-panel rounded-2xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">جنس شیشه و شفافیت</span>
+              <span id="opacityBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-400/15 text-cyan-300">82%</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="glassDarkBtn" type="button" class="py-2 rounded-xl text-xs font-bold border transition-all">🌙 شیشه دارک</button>
+              <button id="glassIcyBtn" type="button" class="py-2 rounded-xl text-xs font-bold border transition-all">❄️ شیشه یخی</button>
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+              <div class="flex justify-between text-[10px] text-slate-400">
+                <span>شفاف</span>
+                <span>کدر</span>
+              </div>
+              <input id="glassOpacityRange" type="range" min="25" max="95" value="82" class="neon-range" />
+            </div>
+          </div>
+
+          <!-- Weather Effects -->
+          <div class="settings-stagger settings-stagger-3 glass-panel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">باران و برف</span>
+              <span id="weatherStatusLabel" class="text-[11px] text-cyan-300 font-semibold">✨ خاموش</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-weather="auto" type="button" class="weather-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300">⛅ خودکار</button>
+              <button data-weather="rain" type="button" class="weather-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300">🌧️ باران</button>
+              <button data-weather="snow" type="button" class="weather-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300">❄️ برف</button>
+              <button data-weather="off" type="button" class="weather-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300">✨ خاموش</button>
+            </div>
+          </div>
+
+          <!-- Track Sorting -->
+          <div class="settings-stagger settings-stagger-4 glass-panel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">ترتیب نمایش آهنگ‌ها</span>
+              <span id="sortStatusLabel" class="text-[11px] text-cyan-300 font-semibold">⬇️ جدید به قدیم</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-sort="newest" type="button" class="sort-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300">⬇️ جدید به قدیم</button>
+              <button data-sort="oldest" type="button" class="sort-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300">⬆️ قدیم به جدید</button>
+              <button data-sort="alpha" type="button" class="sort-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300">🔤 حروف الفبا</button>
+              <button data-sort="custom" type="button" class="sort-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300">✋ ترتیب دلخواه</button>
+            </div>
+          </div>
+
+          <!-- Power Saving / Lite Mode -->
+          <div class="settings-stagger settings-stagger-4 glass-panel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-200">حالت روان و صرفه‌جویی انرژی</span>
+              <span id="powerSavingStatusLabel" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300 shrink-0">خاموش</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="powerStandardBtn" type="button" class="py-2 rounded-xl text-xs font-bold border transition-all">⚡ استاندارد</button>
+              <button id="powerLiteBtn" type="button" class="py-2 rounded-xl text-xs font-bold border transition-all">🍃 حالت روان (Lite)</button>
+            </div>
+          </div>
+
+          <!-- Festive / Seasonal Themes -->
+          <div class="settings-stagger settings-stagger-5 glass-panel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-200">تم‌های مناسبتی</span>
+              <span id="festiveThemeLabel" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-400/15 text-cyan-300 shrink-0">✨ پیش‌فرض</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-festive="christmas" type="button" class="festive-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300 transition-all">🎄 کریسمس</button>
+              <button data-festive="yalda" type="button" class="festive-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300 transition-all">🍉 شب یلدا</button>
+              <button data-festive="cny" type="button" class="festive-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300 transition-all">🏮 سال نو چینی</button>
+              <button data-festive="halloween" type="button" class="festive-btn py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300 transition-all">🎃 هالووین</button>
+            </div>
+            <button id="festiveDefaultBtn" data-festive="default" type="button" class="festive-btn w-full py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-white/5 text-slate-300 transition-all">✨ بازگشت به تم پیش‌فرض (لیکویید نئون)</button>
+          </div>
+
+          <!-- Background Wallpaper -->
+          <div class="settings-stagger settings-stagger-6 glass-panel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">پس‌زمینه صفحه اصلی</span>
+              <button id="resetBgBtn" type="button" class="text-[11px] text-slate-400 hover:text-white">پیش‌فرض</button>
+            </div>
+            <button id="pickBgBtn" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold text-slate-950 transition-transform active:scale-95" style="background: linear-gradient(135deg, var(--accent-1), var(--accent-2));">
+              🖼️ انتخاب تصویر
+            </button>
+            <input id="bgFileInput" type="file" accept="image/*" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================
+      // 1. DATA: DEMO TRACKS & NEON THEMES
+      // =========================================
+      const NEON_THEMES = [
+        { name: 'طیف نئون: سایان و بنفش', c1: '#00f2fe', c2: '#4facfe', c3: '#a855f7', glow: 'rgba(0, 242, 254, 0.55)' },
+        { name: 'طیف نئون: طلایی و سرخابی', c1: '#fbbf24', c2: '#fb7185', c3: '#ec4899', glow: 'rgba(251, 113, 133, 0.55)' },
+       

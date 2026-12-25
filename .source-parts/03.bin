@@ -1,0 +1,431 @@
+(--glass-alpha));
+        border-color: rgba(var(--glass-border-rgb), var(--glass-border-alpha));
+        filter: brightness(1) sepia(0) grayscale(0);
+        clip-path: inset(0 0 0 0 round 22px);
+        max-height: 84px;
+        margin-bottom: 10px;
+      }
+      26% {
+        opacity: 0.98;
+        transform: translate3d(-8px, 0, 0) scale(0.99, 0.97);
+        background-color: rgba(28, 25, 23, 0.9);
+        border-color: rgba(249, 115, 22, 0.95);
+        box-shadow: 0 0 24px rgba(249, 115, 22, 0.58), inset 0 0 18px rgba(220, 38, 38, 0.45);
+        filter: sepia(0.6) contrast(1.22) brightness(0.82);
+        clip-path: inset(0 18% 0 0 round 20px);
+        max-height: 84px;
+        margin-bottom: 10px;
+      }
+      58% {
+        opacity: 0.62;
+        transform: translate3d(-22px, 0, 0) scale(0.96, 0.94);
+        background-color: rgba(12, 10, 9, 0.94);
+        border-color: rgba(120, 53, 15, 0.72);
+        box-shadow: 0 0 14px rgba(220, 38, 38, 0.3), inset 0 0 14px rgba(0, 0, 0, 0.88);
+        filter: grayscale(0.85) brightness(0.38) contrast(1.32);
+        clip-path: inset(8% 54% 8% 0 round 16px);
+        max-height: 68px;
+        margin-bottom: 8px;
+      }
+      84% {
+        opacity: 0.16;
+        transform: translate3d(-32px, 0, 0) scale(0.9, 0.72);
+        background-color: rgba(12, 10, 9, 0.72);
+        filter: grayscale(1) brightness(0.2);
+        clip-path: inset(26% 84% 26% 0 round 12px);
+        max-height: 26px;
+        margin-bottom: 4px;
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(-36px, 0, 0) scale(0.86, 0.25);
+        clip-path: inset(48% 100% 48% 0 round 8px);
+        max-height: 0px;
+        padding-top: 0px;
+        padding-bottom: 0px;
+        margin-top: 0px;
+        margin-bottom: 0px;
+        border-width: 0px;
+      }
+    }
+
+    .delete-spark-layer {
+      position: fixed;
+      pointer-events: none;
+      z-index: 130;
+      transform: translate(-50%, -50%);
+    }
+
+    .delete-ember-ring {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: -12px;
+      top: -12px;
+      border-radius: 9999px;
+      border: 1.8px solid rgba(251, 191, 36, 0.9);
+      box-shadow: 0 0 16px rgba(249, 115, 22, 0.85), inset 0 0 10px rgba(220, 38, 38, 0.5);
+      will-change: transform, opacity;
+      animation: emberHeatWave 0.62s cubic-bezier(0.22, 1.15, 0.34, 1) forwards;
+    }
+
+    .delete-ash-flake {
+      position: absolute;
+      border-radius: 30% 70% 55% 45% / 45% 35% 65% 55%;
+      will-change: transform, opacity;
+      animation: ashPowderDrift var(--dur, 0.85s) cubic-bezier(0.22, 0.68, 0.38, 1) var(--delay, 0s) forwards;
+    }
+
+    .delete-ember-dot {
+      position: absolute;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #fff7ed 0%, #fbbf24 40%, #fb923c 76%, #ea580c 100%);
+      box-shadow: 0 0 10px rgba(251, 146, 60, 0.92);
+      will-change: transform, opacity;
+      animation: emberSparkRise var(--dur, 0.7s) cubic-bezier(0.25, 0.72, 0.38, 1) var(--delay, 0s) forwards;
+    }
+
+    @keyframes emberHeatWave {
+      0% { transform: scale(0.35); opacity: 0.92; }
+      100% { transform: scale(3.1); opacity: 0; }
+    }
+
+    @keyframes ashPowderDrift {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1.05) rotate(0deg);
+        opacity: 0.95;
+      }
+      45% {
+        opacity: 0.82;
+      }
+      100% {
+        transform: translate3d(var(--dx), var(--dy), 0) scale(0.14) rotate(var(--rot, 140deg));
+        opacity: 0;
+      }
+    }
+
+    @keyframes emberSparkRise {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1.15);
+        opacity: 1;
+      }
+      55% {
+        opacity: 0.88;
+      }
+      100% {
+        transform: translate3d(var(--dx), var(--dy), 0) scale(0.1);
+        opacity: 0;
+      }
+    }
+
+    /* =========================================
+       6. HEART FAVORITE & UNLIKE BURN-TO-ASH ANIMATION
+       ========================================= */
+    .heart-btn {
+      position: relative;
+      overflow: visible !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .heart-btn svg {
+      transition: transform 0.36s cubic-bezier(0.34, 1.65, 0.64, 1), color 0.25s ease, fill 0.25s ease, filter 0.3s ease;
+    }
+
+    .heart-btn.is-liked svg {
+      color: #ff3d8b;
+      fill: #ff3d8b;
+      filter: drop-shadow(0 0 10px rgba(255, 61, 139, 0.85));
+    }
+
+    .heart-btn.heart-pop svg {
+      animation: heartDoubleBeat 0.68s cubic-bezier(0.34, 1.65, 0.48, 1);
+    }
+
+    /* Paper/Ember Burn to Ash Unlike Animation */
+    .heart-btn.heart-unpop svg {
+      animation: heartBurnToAsh 0.58s cubic-bezier(0.28, 0.92, 0.36, 1);
+    }
+
+    @keyframes heartDoubleBeat {
+      0% { transform: scale(1); }
+      18% { transform: scale(1.42) rotate(-6deg); }
+      34% { transform: scale(0.9) rotate(3deg); }
+      54% { transform: scale(1.28) rotate(-3deg); }
+      76% { transform: scale(0.96) rotate(1deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes heartBurnToAsh {
+      0% {
+        transform: scale(1.14) rotate(0deg);
+        color: #fb923c;
+        fill: #fbbf24;
+        filter: drop-shadow(0 0 10px rgba(251, 146, 60, 0.95));
+      }
+      24% {
+        transform: scale(1.04, 0.95) rotate(-6deg) translate3d(-3px, 0, 0);
+        color: #ea580c;
+        fill: #dc2626;
+        filter: drop-shadow(0 0 12px rgba(220, 38, 38, 0.9));
+      }
+      50% {
+        transform: scale(0.8, 0.72) rotate(5deg) translate3d(-6px, 0, 0);
+        color: #57534e;
+        fill: #292524;
+        filter: drop-shadow(0 0 4px rgba(120, 53, 15, 0.45));
+        opacity: 0.65;
+      }
+      76% {
+        transform: scale(0.58, 0.46) rotate(-3deg) translate3d(-9px, 0, 0);
+        color: #a8a29e;
+        fill: #292524;
+        opacity: 0.3;
+      }
+      100% {
+        transform: scale(1) rotate(0deg) translate3d(0, 0, 0);
+        opacity: 1;
+      }
+    }
+
+    .heart-aura-layer {
+      position: fixed;
+      pointer-events: none;
+      z-index: 120;
+      transform: translate(-50%, -50%);
+    }
+
+    .heart-aura-glow {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: -12px;
+      top: -12px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(255, 61, 139, 0.85) 0%, rgba(255, 110, 180, 0.4) 45%, transparent 72%);
+      will-change: transform, opacity;
+      animation: heartGlowBurst 0.68s cubic-bezier(0.22, 1.25, 0.32, 1) forwards;
+    }
+
+    .heart-aura-ring {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: -10px;
+      top: -10px;
+      border-radius: 9999px;
+      border: 2px solid #ff4d94;
+      box-shadow: 0 0 10px rgba(255, 61, 139, 0.85);
+      will-change: transform, opacity;
+      animation: heartRingExpand 0.64s cubic-bezier(0.22, 1.32, 0.32, 1) forwards;
+    }
+
+    .heart-aura-ring.ring-2 {
+      border-color: #ff99c8;
+      border-width: 1.5px;
+      animation-delay: 0.08s;
+      animation-duration: 0.72s;
+    }
+
+    .heart-aura-spark {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      left: -2.5px;
+      top: -2.5px;
+      border-radius: 9999px;
+      background: #ff66a6;
+      will-change: transform, opacity;
+      animation: heartSparkFly 0.66s cubic-bezier(0.22, 1.28, 0.32, 1) forwards;
+    }
+
+    /* Ash & Ember particles for unliking a track */
+    .heart-unlike-ash {
+      position: absolute;
+      border-radius: 30% 70% 50% 50% / 50% 35% 65% 50%;
+      will-change: transform, opacity;
+      animation: heartAshDrift var(--dur, 0.76s) cubic-bezier(0.18, 0.85, 0.34, 1) var(--delay, 0s) forwards;
+    }
+
+    .heart-unlike-ember {
+      position: absolute;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #fff7ed 0%, #fbbf24 42%, #f97316 80%, #dc2626 100%);
+      box-shadow: 0 0 8px rgba(249, 115, 22, 0.95);
+      will-change: transform, opacity;
+      animation: heartEmberRise var(--dur, 0.64s) cubic-bezier(0.22, 1.1, 0.34, 1) var(--delay, 0s) forwards;
+    }
+
+    @keyframes heartAshDrift {
+      0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); opacity: 0.95; }
+      55% { opacity: 0.78; }
+      100% { transform: translate3d(var(--tx), var(--ty), 0) scale(0.15) rotate(var(--rot, 120deg)); opacity: 0; }
+    }
+
+    @keyframes heartEmberRise {
+      0% { transform: translate3d(0, 0, 0) scale(1.15); opacity: 1; }
+      100% { transform: translate3d(var(--tx), var(--ty), 0) scale(0.1); opacity: 0; }
+    }
+
+    @keyframes heartGlowBurst {
+      0% { transform: scale(0.4); opacity: 0.95; }
+      100% { transform: scale(4.2); opacity: 0; }
+    }
+
+    @keyframes heartRingExpand {
+      0% { transform: scale(0.5); opacity: 0.95; }
+      100% { transform: scale(3.6); opacity: 0; }
+    }
+
+    @keyframes heartSparkFly {
+      0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0.15); opacity: 0; }
+    }
+
+    /* =========================================
+       7. MINI-PLAYER & SPRING CATCH
+       ========================================= */
+    .mini-player {
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      background: rgba(var(--glass-rgb), calc(var(--glass-alpha) + 0.2));
+      border: 1.5px solid color-mix(in srgb, var(--track-1) 72%, rgba(255, 255, 255, 0.2));
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.5),
+        0 0 24px -6px var(--track-glow),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transform: translateZ(0);
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+
+    .mini-player.is-expanded {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+
+    .mini-player.is-launching {
+      animation: miniPlayerLiquidLaunch 0.38s cubic-bezier(0.34, 1.56, 0.44, 1);
+    }
+
+    .mini-player.is-anticipating {
+      transform: scale(1.035);
+      border-color: color-mix(in srgb, var(--track-1) 85%, white);
+      box-shadow:
+        0 16px 38px rgba(0, 0, 0, 0.54),
+        0 0 28px 2px var(--track-glow),
+        inset 0 0 16px -4px var(--track-glow);
+    }
+
+    @keyframes miniPlayerLiquidLaunch {
+      0% { transform: scale(1); }
+      35% {
+        transform: scaleX(0.94) scaleY(0.86);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 28px 2px var(--track-glow);
+      }
+      72% { transform: scaleX(1.03) scaleY(1.05); }
+      100% { transform: scale(0.96); opacity: 0.4; }
+    }
+
+    .mini-player.is-seating {
+      animation: miniPlayerDynamicCatch 0.56s cubic-bezier(0.34, 1.62, 0.54, 1);
+    }
+
+    @keyframes miniPlayerDynamicCatch {
+      0% {
+        transform: scaleX(1.06) scaleY(0.88);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.54), 0 0 36px 0 var(--track-glow);
+      }
+      42% { transform: scaleX(0.98) scaleY(1.045); }
+      72% { transform: scaleX(1.012) scaleY(0.988); }
+      100% { transform: scale(1); }
+    }
+
+    .mini-player::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(
+        270deg,
+        transparent 0%,
+        color-mix(in srgb, var(--track-1) 55%, transparent) 30%,
+        color-mix(in srgb, var(--track-2) 65%, transparent) 55%,
+        rgba(255, 255, 255, 0.36) 70%,
+        transparent 100%
+      );
+      transform: translate3d(115%, 0, 0);
+    }
+
+    .mini-player.wave-surge::after {
+      animation: liquidWaveRTL 0.74s cubic-bezier(0.24, 1.22, 0.34, 1) forwards;
+    }
+
+    /* =========================================
+       8. FULL-SCREEN NOW BAR (SPRING BLOOM & CONDENSE)
+       ========================================= */
+    .now-playing-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      contain: layout style paint;
+      background:
+        radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--track-1) 26%, transparent), transparent 58%),
+        radial-gradient(circle at 50% 78%, color-mix(in srgb, var(--track-2) 24%, transparent), transparent 62%),
+        #060a14;
+      box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transform-origin: 50% 41%;
+      transform: scale(0.22) translateZ(0);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      will-change: transform, opacity;
+      transition:
+        transform 0.42s cubic-bezier(0.34, 1.44, 0.36, 1),
+        opacity 0.22s ease;
+    }
+
+    .now-playing-overlay::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0;
+      background: radial-gradient(
+        circle at 50% 42%,
+        rgba(255, 255, 255, 0.95) 0%,
+        var(--track-1) 24%,
+        var(--track-2) 52%,
+        transparent 76%
+      );
+      transition: opacity 0.24s ease;
+    }
+
+    .now-playing-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transform: scale(1) translateZ(0);
+      border-radius: 0px;
+    }
+
+    .now-playing-overlay.closing-droplet {
+      pointer-events: none;
+      visibility: visible;
+      transition: none !important;
+      animation: npMeltToDroplet 0.28s cubic-bezier(0.45, 0.05, 0.72, 0.28) forwards;
+    }
+
+    .now-playing-overlay.closing-droplet::after {
+   

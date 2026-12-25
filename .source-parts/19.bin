@@ -1,0 +1,308 @@
+style.opacity = '0';
+            dom.appShell.appendChild(el);
+            return { ...cfg, el };
+          });
+
+          const duration = 290;
+          const startTime = performance.now();
+
+          const evalBezier = (t) => {
+            const inv = 1 - t;
+            const x = inv * inv * startX + 2 * inv * t * ctrlX + t * t * endX;
+            const y = inv * inv * startY + 2 * inv * t * ctrlY + t * t * endY;
+            const vx = 2 * inv * (ctrlX - startX) + 2 * t * (endX - ctrlX);
+            const vy = 2 * inv * (ctrlY - startY) + 2 * t * (endY - ctrlY);
+            return { x, y, vx, vy };
+          };
+
+          const stepOpen = (now) => {
+            const rawT = Math.min(1, (now - startTime) / duration);
+            const easedT = 1 - Math.pow(1 - rawT, 2.4);
+            const pos = evalBezier(easedT);
+            const angle = (Math.atan2(pos.vy, pos.vx) * 180) / Math.PI;
+            const speedFactor = Math.sin(rawT * Math.PI);
+
+            const baseScale = 0.42 + easedT * 0.72;
+            const stretchX = baseScale * (1 + speedFactor * 0.65);
+            const stretchY = baseScale * Math.max(0.58, 1 - speedFactor * 0.28);
+
+            if (rawT > 0.78) {
+              core.classList.add('is-sphere');
+            }
+
+            drop.style.opacity = (rawT > 0.88 ? Math.max(0, (1 - rawT) / 0.12) : 1).toFixed(2);
+            drop.style.transform =
+              `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${angle.toFixed(1)}deg) scale(${stretchX.toFixed(3)}, ${stretchY.toFixed(3)})`;
+
+            trails.forEach((tr) => {
+              const tRaw = Math.max(0, Math.min(1, (rawT - tr.delay) / (1 - tr.delay)));
+              if (tRaw <= 0) {
+                tr.el.style.opacity = '0';
+                return;
+              }
+              const tEased = 1 - Math.pow(1 - tRaw, 2.2);
+              const tPos = evalBezier(tEased);
+              const tScale = 0.5 + tRaw * 0.55;
+              const tAlpha = tRaw > 0.75 ? ((1 - tRaw) / 0.25) * tr.opacity : tr.opacity;
+              tr.el.style.opacity = tAlpha.toFixed(2);
+              tr.el.style.transform =
+                `translate3d(${tPos.x.toFixed(1)}px, ${tPos.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${tScale.toFixed(2)})`;
+            });
+
+            if (rawT < 1) {
+              settingsDropletRaf = requestAnimationFrame(stepOpen);
+            } else {
+              settingsDropletRaf = null;
+              drop.remove();
+              trails.forEach((tr) => tr.el.remove());
+
+              const bloomRing = document.createElement('div');
+              bloomRing.className = 'settings-bloom-ring';
+              bloomRing.style.left = `${endX.toFixed(1)}px`;
+              bloomRing.style.top = `${endY.toFixed(1)}px`;
+              dom.appShell.appendChild(bloomRing);
+              setTimeout(() => bloomRing.remove(), 600);
+
+              dom.settingsBackdrop.classList.remove('is-opening-droplet');
+              dom.settingsBackdrop.classList.add('open');
+            }
+          };
+
+          settingsDropletRaf = requestAnimationFrame(stepOpen);
+        }
+
+        function closeSettings() {
+          if (dom.settingsBackdrop.classList.contains('is-opening-droplet')) {
+            clearActiveSettingsDroplets();
+            dom.settingsBackdrop.classList.remove('is-opening-droplet');
+            return;
+          }
+          if (!dom.settingsBackdrop.classList.contains('open')) return;
+          clearActiveSettingsDroplets();
+
+          const startX = cachedRects.shellW / 2;
+          const startY = cachedRects.shellH / 2;
+          const endX = cachedRects.settingsBtnCx || 88;
+          const endY = cachedRects.settingsBtnCy || 56;
+
+          const ctrlX = (startX + endX) / 2 + (endX >= startX ? -54 : 54);
+          const ctrlY = Math.min(startY, endY) + Math.abs(startY - endY) * 0.48;
+
+          dom.settingsBackdrop.classList.remove('open');
+          dom.settingsBackdrop.classList.add('is-closing-droplet');
+          dom.settingsGearIcon.classList.remove('gear-portal-open');
+          restartAnimClass(dom.settingsGearIcon, 'gear-portal-close');
+
+          settingsDropletTimer = setTimeout(() => {
+            const drop = document.createElement('div');
+            drop.className = 'liquid-droplet-fly';
+            const core = document.createElement('div');
+            core.className = 'liquid-droplet-core is-sphere';
+            drop.appendChild(core);
+            dom.appShell.appendChild(drop);
+
+            const trails = [
+              { delay: 0.05, size: 16, opacity: 0.9 },
+              { delay: 0.11, size: 12, opacity: 0.78 },
+              { delay: 0.17, size: 8, opacity: 0.65 },
+              { delay: 0.24, size: 5.5, opacity: 0.5 }
+            ].map((cfg) => {
+              const el = document.createElement('div');
+              el.className = 'liquid-micro-drop';
+              el.style.width = `${cfg.size}px`;
+              el.style.height = `${cfg.size}px`;
+              el.style.opacity = '0';
+              dom.appShell.appendChild(el);
+              return { ...cfg, el };
+            });
+
+            const duration = 480;
+            const startTime = performance.now();
+            let anticipated = false;
+            let morphedToTeardrop = false;
+
+            const evalBezier = (t) => {
+              const inv = 1 - t;
+              const x = inv * inv * startX + 2 * inv * t * ctrlX + t * t * endX;
+              const y = inv * inv * startY + 2 * inv * t * ctrlY + t * t * endY;
+              const vx = 2 * inv * (ctrlX - startX) + 2 * t * (endX - ctrlX);
+              const vy = 2 * inv * (ctrlY - startY) + 2 * t * (endY - ctrlY);
+              return { x, y, vx, vy };
+            };
+
+            const step = (now) => {
+              const rawT = Math.min(1, (now - startTime) / duration);
+
+              let easedT = 0;
+              if (rawT < 0.24) {
+                easedT = (rawT / 0.24) * 0.05;
+              } else {
+                const moveT = (rawT - 0.24) / 0.76;
+                easedT = 0.05 + 0.95 * Math.pow(moveT, 2.05);
+                if (!morphedToTeardrop) {
+                  morphedToTeardrop = true;
+                  core.classList.remove('is-sphere');
+                }
+              }
+
+              const pos = evalBezier(easedT);
+              const angle = (Math.atan2(pos.vy, pos.vx) * 180) / Math.PI;
+              const speedFactor = Math.sin(easedT * Math.PI);
+
+              let stretchX;
+              let stretchY;
+              if (rawT < 0.24) {
+                const wobble = Math.sin((rawT / 0.24) * Math.PI * 2) * 0.16;
+                stretchX = 1.05 + wobble;
+                stretchY = 1.05 - wobble;
+              } else {
+                const shrink = Math.max(0.22, 1.04 - Math.pow(Math.max(0, rawT - 0.56) / 0.44, 1.5) * 0.82);
+                stretchX = shrink * (1 + speedFactor * 0.78);
+                stretchY = shrink * Math.max(0.5, 1 - speedFactor * 0.34);
+              }
+
+              const dropOpacity = rawT > 0.9 ? Math.max(0, (1 - rawT) / 0.1) : 1;
+              drop.style.opacity = dropOpacity.toFixed(2);
+              drop.style.transform =
+                `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${angle.toFixed(1)}deg) scale(${stretchX.toFixed(3)}, ${stretchY.toFixed(3)})`;
+
+              trails.forEach((tr) => {
+                const trailStart = 0.2 + tr.delay;
+                if (rawT <= trailStart) {
+                  tr.el.style.opacity = '0';
+                  return;
+                }
+                const trRaw = Math.max(0, Math.min(1, (rawT - trailStart) / (1 - trailStart)));
+                const trEased = Math.pow(trRaw, 1.75);
+                const tPos = evalBezier(trEased);
+                const tScale = Math.max(0.22, 1 - trRaw * 0.68);
+                const tAlpha = trRaw > 0.86 ? (1 - trRaw) / 0.14 : tr.opacity;
+                tr.el.style.opacity = tAlpha.toFixed(2);
+                tr.el.style.transform =
+                  `translate3d(${tPos.x.toFixed(1)}px, ${tPos.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${tScale.toFixed(2)})`;
+              });
+
+              if (!anticipated && rawT >= 0.66) {
+                anticipated = true;
+                dom.settingsBtn.classList.add('settings-btn-anticipate');
+              }
+
+              if (rawT < 1) {
+                settingsDropletRaf = requestAnimationFrame(step);
+              } else {
+                settingsDropletRaf = null;
+                drop.remove();
+                trails.forEach((tr) => tr.el.remove());
+
+                dom.settingsBtn.classList.remove('settings-btn-anticipate');
+                restartAnimClass(dom.settingsBtn, 'settings-btn-swallow');
+
+                const ring1 = document.createElement('div');
+                ring1.className = 'settings-swallow-ring';
+                ring1.style.left = `${endX.toFixed(1)}px`;
+                ring1.style.top = `${endY.toFixed(1)}px`;
+                dom.appShell.appendChild(ring1);
+
+                const ring2 = document.createElement('div');
+                ring2.className = 'settings-swallow-ring ring-2';
+                ring2.style.left = `${endX.toFixed(1)}px`;
+                ring2.style.top = `${endY.toFixed(1)}px`;
+                dom.appShell.appendChild(ring2);
+
+                const splashDots = [];
+                for (let i = 0; i < 6; i++) {
+                  const a = (Math.PI * 2 * i) / 6 + (Math.random() * 0.4 - 0.2);
+                  const dist = 20 + Math.random() * 14;
+                  const dot = document.createElement('div');
+                  dot.className = 'settings-splash-dot';
+                  dot.style.left = `${endX.toFixed(1)}px`;
+                  dot.style.top = `${endY.toFixed(1)}px`;
+                  dot.style.setProperty('--sx', `${(Math.cos(a) * dist).toFixed(1)}px`);
+                  dot.style.setProperty('--sy', `${(Math.sin(a) * dist).toFixed(1)}px`);
+                  dom.appShell.appendChild(dot);
+                  splashDots.push(dot);
+                }
+
+                setTimeout(() => {
+                  ring1.remove();
+                  ring2.remove();
+                  splashDots.forEach((d) => d.remove());
+                }, 680);
+              }
+            };
+
+            settingsDropletRaf = requestAnimationFrame(step);
+          }, 220);
+
+          settingsCleanupTimer = setTimeout(() => {
+            dom.settingsBackdrop.classList.remove('is-closing-droplet');
+          }, 760);
+        }
+
+        dom.settingsBtn.addEventListener('click', openSettings);
+        dom.closeSettingsBtn.addEventListener('click', closeSettings);
+        dom.settingsBackdrop.addEventListener('click', (e) => {
+          if (e.target === dom.settingsBackdrop) closeSettings();
+        });
+
+        dom.glassDarkBtn.addEventListener('click', () => {
+          state.glassType = 'dark';
+          applyGlassSettings(true);
+          showToast('حالت شیشه دارک فعال شد 🌙');
+        });
+        dom.glassIcyBtn.addEventListener('click', () => {
+          state.glassType = 'icy';
+          applyGlassSettings(true);
+          showToast('حالت شیشه یخی فعال شد ❄️');
+        });
+        dom.glassOpacityRange.addEventListener('input', () => {
+          state.glassOpacity = parseInt(dom.glassOpacityRange.value, 10);
+          applyGlassSettings(false);
+        });
+        dom.glassOpacityRange.addEventListener('change', () => {
+          state.glassOpacity = parseInt(dom.glassOpacityRange.value, 10);
+          applyGlassSettings(true);
+        });
+
+        document.querySelectorAll('.weather-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setWeatherMode(btn.dataset.weather, true, true));
+        });
+
+        document.querySelectorAll('.sort-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setSortOrder(btn.dataset.sort, true, true, true));
+        });
+
+        if (dom.powerStandardBtn) {
+          dom.powerStandardBtn.addEventListener('click', () => setPowerSavingMode(false, true, true));
+        }
+        if (dom.powerLiteBtn) {
+          dom.powerLiteBtn.addEventListener('click', () => setPowerSavingMode(true, true, true));
+        }
+
+        document.querySelectorAll('.festive-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyFestiveTheme(btn.dataset.festive, true, true));
+        });
+
+        dom.pickBgBtn.addEventListener('click', () => dom.bgFileInput.click());
+        dom.bgFileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          await saveMediaBlob('wallpaper:main', file);
+          if (activeBgObjectUrl) {
+            try { URL.revokeObjectURL(activeBgObjectUrl); } catch (_) {}
+          }
+          activeBgObjectUrl = URL.createObjectURL(file);
+          dom.bgWallpaper.style.backgroundImage = `url("${activeBgObjectUrl}")`;
+          dom.bgWallpaper.style.opacity = '0.52';
+          persistState();
+          showToast('تصویر پس‌زمینه تغییر کرد 🖼️');
+          dom.bgFileInput.value = '';
+        });
+        dom.resetBgBtn.addEventListener('click', async () => {
+          if (activeBgObjectUrl) {
+            try { URL.revokeObjectURL(activeBgObjectUrl); } catch (_) {}
+            activeBgObjectUrl = null;
+          }
+          await deleteMediaBlob('wallpaper:main');
+          dom.bgWallpaper.style.backgroundImage = '';
+        

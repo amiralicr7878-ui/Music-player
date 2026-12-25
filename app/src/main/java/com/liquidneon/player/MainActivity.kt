@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -11,6 +12,27 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebSettings
 import android.widget.Toast
+import java.lang.ref.WeakReference
+
+object WebViewHolder {
+    private var reference: WeakReference<WebView>? = null
+    fun attach(view: WebView) { reference = WeakReference(view) }
+    fun detach(view: WebView) { if (reference?.get() === view) reference = null }
+    fun dispatch(action: String, value: Long? = null) {
+        val view = reference?.get() ?: return
+        val arg = value?.toString() ?: "null"
+        view.post {
+            view.evaluateJavascript("window.onNativeMediaAction && window.onNativeMediaAction('$action', $arg);", null)
+        }
+    }
+}
+
+class AndroidMediaBridge(private val activity: Activity) {
+    @JavascriptInterface
+    fun updateState(json: String) {
+        PlaybackService.start(activity.applicationContext, json)
+    }
+}
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -24,12 +46,13 @@ class MainActivity : Activity() {
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = true
             allowFileAccess = true
             allowContentAccess = true
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
         }
+        webView.addJavascriptInterface(AndroidMediaBridge(this), "AndroidMediaBridge")
+        WebViewHolder.attach(webView)
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 return request?.url?.scheme !in listOf("https", "http", "file", "content")
@@ -60,11 +83,8 @@ class MainActivity : Activity() {
             }
         }
         setContentView(webView)
-        if (savedInstanceState == null) {
-            webView.loadUrl("file:///android_asset/index.html")
-        } else {
-            webView.restoreState(savedInstanceState)
-        }
+        if (savedInstanceState == null) webView.loadUrl("file:///android_asset/index.html")
+        else webView.restoreState(savedInstanceState)
     }
 
     @Deprecated("Deprecated in Android API")
@@ -89,12 +109,14 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
     }
 
+    @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
         if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
     override fun onDestroy() {
         fileCallback?.onReceiveValue(null)
+        WebViewHolder.detach(webView)
         webView.destroy()
         super.onDestroy()
     }

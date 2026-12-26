@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           cat .source-parts/*.bin > app/src/main/assets/index.html
-          echo "3685095876e985aed68370ac8164766ee6064fc60efda418fe554538a1e2d9bd  app/src/main/assets/index.html" | sha256sum -c -
+          echo "b363f3f3adb228395429838193477896e8a5daa46a662d78963324179c252bfb  app/src/main/assets/index.html" | sha256sum -c -
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

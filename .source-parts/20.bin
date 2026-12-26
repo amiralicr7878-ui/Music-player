@@ -1,4 +1,34 @@
-  dom.bgWallpaper.style.opacity = '0.42';
+iteBtn) {
+          dom.powerLiteBtn.addEventListener('click', () => setPowerSavingMode(true, true, true));
+        }
+
+        document.querySelectorAll('.festive-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyFestiveTheme(btn.dataset.festive, true, true));
+        });
+
+        dom.pickBgBtn.addEventListener('click', () => dom.bgFileInput.click());
+        dom.bgFileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          await saveMediaBlob('wallpaper:main', file);
+          if (activeBgObjectUrl) {
+            try { URL.revokeObjectURL(activeBgObjectUrl); } catch (_) {}
+          }
+          activeBgObjectUrl = URL.createObjectURL(file);
+          dom.bgWallpaper.style.backgroundImage = `url("${activeBgObjectUrl}")`;
+          dom.bgWallpaper.style.opacity = '0.52';
+          persistState();
+          showToast('تصویر پس‌زمینه تغییر کرد 🖼️');
+          dom.bgFileInput.value = '';
+        });
+        dom.resetBgBtn.addEventListener('click', async () => {
+          if (activeBgObjectUrl) {
+            try { URL.revokeObjectURL(activeBgObjectUrl); } catch (_) {}
+            activeBgObjectUrl = null;
+          }
+          await deleteMediaBlob('wallpaper:main');
+          dom.bgWallpaper.style.backgroundImage = '';
+          dom.bgWallpaper.style.opacity = '0.42';
           persistState();
           showToast('پس‌زمینه به حالت پیش‌فرض برگشت');
         });
@@ -289,30 +319,4 @@
           // Warm up GPU layers once after first paint to eliminate first-open stutter
           setTimeout(() => {
             try {
-              if (dom.settingsBackdrop && !dom.settingsBackdrop.classList.contains('open')) {
-                dom.settingsBackdrop.style.transition = 'none';
-                dom.settingsBackdrop.style.pointerEvents = 'none';
-                dom.settingsBackdrop.style.visibility = 'hidden';
-                dom.settingsBackdrop.style.opacity = '0';
-                if (dom.settingsModal) {
-                  dom.settingsModal.style.transition = 'none';
-                  dom.settingsModal.style.transform = 'scale(1) translate3d(0, 0, 0)';
-                }
-                requestAnimationFrame(() => {
-                  dom.settingsBackdrop.style.transition = '';
-                  dom.settingsBackdrop.style.pointerEvents = '';
-                  dom.settingsBackdrop.style.visibility = '';
-                  dom.settingsBackdrop.style.opacity = '';
-                  if (dom.settingsModal) {
-                    dom.settingsModal.style.transition = '';
-                    dom.settingsModal.style.transform = '';
-                  }
-                });
-              }
-
-              if (dom.nowPlayingOverlay && !state.nowPlayingOpen) {
-                dom.nowPlayingOverlay.style.transition = 'none';
-                dom.nowPlayingOverlay.style.pointerEvents = 'none';
-                dom.nowPlayingOverlay.style.visibility = 'hidden';
-                dom.nowPlayingOverlay.style.opacity = '0';
-                dom.nowPlayingOverlay.style.transform 
+              if (dom.settingsBackdrop && !dom.settingsBackdrop.cla

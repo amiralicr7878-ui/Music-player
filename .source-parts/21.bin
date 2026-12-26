@@ -1,4 +1,30 @@
-= 'scale(1) translateZ(0)';
+ssList.contains('open')) {
+                dom.settingsBackdrop.style.transition = 'none';
+                dom.settingsBackdrop.style.pointerEvents = 'none';
+                dom.settingsBackdrop.style.visibility = 'hidden';
+                dom.settingsBackdrop.style.opacity = '0';
+                if (dom.settingsModal) {
+                  dom.settingsModal.style.transition = 'none';
+                  dom.settingsModal.style.transform = 'scale(1) translate3d(0, 0, 0)';
+                }
+                requestAnimationFrame(() => {
+                  dom.settingsBackdrop.style.transition = '';
+                  dom.settingsBackdrop.style.pointerEvents = '';
+                  dom.settingsBackdrop.style.visibility = '';
+                  dom.settingsBackdrop.style.opacity = '';
+                  if (dom.settingsModal) {
+                    dom.settingsModal.style.transition = '';
+                    dom.settingsModal.style.transform = '';
+                  }
+                });
+              }
+
+              if (dom.nowPlayingOverlay && !state.nowPlayingOpen) {
+                dom.nowPlayingOverlay.style.transition = 'none';
+                dom.nowPlayingOverlay.style.pointerEvents = 'none';
+                dom.nowPlayingOverlay.style.visibility = 'hidden';
+                dom.nowPlayingOverlay.style.opacity = '0';
+                dom.nowPlayingOverlay.style.transform = 'scale(1) translateZ(0)';
                 requestAnimationFrame(() => {
                   dom.nowPlayingOverlay.style.transition = '';
                   dom.nowPlayingOverlay.style.pointerEvents = '';

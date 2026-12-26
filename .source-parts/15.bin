@@ -1,4 +1,35 @@
-ors(track.c1, track.c2, track.c3 || track.c2);
+ba(249,115,22,0.3)]',
+            default: 'border-cyan-400 bg-cyan-400/20 text-cyan-200 shadow-[0_0_12px_rgba(0,242,254,0.28)]'
+          };
+          const idleStyle = 'border-white/10 bg-white/5 text-slate-300';
+
+          document.querySelectorAll('.festive-btn').forEach((btn) => {
+            const k = btn.dataset.festive;
+            const isSel = k === safeKey;
+            const widthCls = k === 'default' ? 'w-full ' : '';
+            btn.className = `festive-btn ${widthCls}py-2 rounded-xl text-[11px] font-bold border transition-all ${
+              isSel ? (activeStyles[k] || activeStyles.default) : idleStyle
+            }`;
+          });
+
+          weatherEngine.setFestiveTheme(safeKey);
+          renderSongList(false);
+          wakeAnimationLoop();
+
+          if (save) persistState();
+          if (notify) showToast(cfg.toast);
+        }
+
+        // =========================================
+        // 9. PLAYER UI & TRACK SWITCHING AURA
+        // =========================================
+        function applyTrackColors(track) {
+          const root = document.documentElement;
+          root.style.setProperty('--track-1', track.c1);
+          root.style.setProperty('--track-2', track.c2);
+          root.style.setProperty('--track-3', track.c3 || track.c2);
+          root.style.setProperty('--track-glow', track.glow);
+          liquidWaveProgress.setColors(track.c1, track.c2, track.c3 || track.c2);
         }
 
         function triggerTrackSwitchAura(direction) {
@@ -286,41 +317,4 @@ ors(track.c1, track.c2, track.c3 || track.c2);
         // 10. SONG LIST & ARTIST FILTER RENDERING
         // =========================================
         function renderArtistFilterBar() {
-          if (!dom.artistFilterBar) return;
-          if (state.activeTab !== 'artists') {
-            dom.artistFilterBar.classList.add('hidden');
-            return;
-          }
-
-          dom.artistFilterBar.classList.remove('hidden');
-
-          const artistMap = new Map();
-          state.tracks.forEach((t) => {
-            extractArtists(t.artist).forEach((name) => {
-              const key = name.toLowerCase();
-              if (!artistMap.has(key)) {
-                artistMap.set(key, name);
-              }
-            });
-          });
-          const artists = Array.from(artistMap.values());
-          dom.artistFilterBar.innerHTML = '';
-
-          const allChip = document.createElement('button');
-          allChip.type = 'button';
-          allChip.textContent = 'همه خواننده‌ها';
-          allChip.className = `px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border transition-all ${
-            !state.selectedArtist
-              ? 'border-indigo-400 bg-indigo-400/25 text-white'
-              : 'border-white/10 bg-white/5 text-slate-300'
-          }`;
-          allChip.addEventListener('click', () => {
-            state.selectedArtist = null;
-            persistState();
-            renderArtistFilterBar();
-            renderSongList(true);
-          });
-          dom.artistFilterBar.appendChild(allChip);
-
-          artists.forEach((artist) => {
-       
+          if (!dom

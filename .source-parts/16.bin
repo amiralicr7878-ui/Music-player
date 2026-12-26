@@ -1,4 +1,41 @@
-     const chip = document.createElement('button');
+.artistFilterBar) return;
+          if (state.activeTab !== 'artists') {
+            dom.artistFilterBar.classList.add('hidden');
+            return;
+          }
+
+          dom.artistFilterBar.classList.remove('hidden');
+
+          const artistMap = new Map();
+          state.tracks.forEach((t) => {
+            extractArtists(t.artist).forEach((name) => {
+              const key = name.toLowerCase();
+              if (!artistMap.has(key)) {
+                artistMap.set(key, name);
+              }
+            });
+          });
+          const artists = Array.from(artistMap.values());
+          dom.artistFilterBar.innerHTML = '';
+
+          const allChip = document.createElement('button');
+          allChip.type = 'button';
+          allChip.textContent = 'همه خواننده‌ها';
+          allChip.className = `px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border transition-all ${
+            !state.selectedArtist
+              ? 'border-indigo-400 bg-indigo-400/25 text-white'
+              : 'border-white/10 bg-white/5 text-slate-300'
+          }`;
+          allChip.addEventListener('click', () => {
+            state.selectedArtist = null;
+            persistState();
+            renderArtistFilterBar();
+            renderSongList(true);
+          });
+          dom.artistFilterBar.appendChild(allChip);
+
+          artists.forEach((artist) => {
+            const chip = document.createElement('button');
             chip.type = 'button';
             chip.textContent = artist;
             chip.className = `px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border transition-all ${
@@ -254,20 +291,4 @@
             card.innerHTML = `
               ${cardFestiveHtml}
               <div class="flex items-center gap-3 min-w-0 flex-1 relative z-[2]">
-                <div class="card-cover-badge w-12 h-12 rounded-2xl shrink-0 overflow-hidden flex items-center justify-center shadow-md" style="background: linear-gradient(135deg, ${track.c1}, ${track.c2});">
-                  ${
-                    track.coverUrl
-                      ? `<img src="${track.coverUrl}" alt="${track.title}" class="w-full h-full object-cover" />`
-                      : `<svg class="w-6 h-6 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" /></svg>`
-                  }
-                </div>
-                <div class="min-w-0 text-right flex-1">
-                  <div class="song-title-text text-sm font-bold truncate">${track.title}</div>
-                  <div class="text-[11px] text-slate-400 truncate mt-0.5">${track.artist}</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0 relative z-[2]">
-                <span class="card-duration-text text-[10px] font-medium text-slate-400">${formatTime(track.duration)}</span>
-                <div class="card-actions-wrap">
-                  <button type="button" data-like-id="${track.id}" aria-label="پسندیدن" class="heart-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-pink-400 ${track.liked ? 'is-liked' : ''}">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-line
+                <div class="card-cover-badge w-12 h-12 rounded-2xl shrink-0 overflow-hidden flex items-center justify-center shadow-md" style="background: linear-gradient(135d

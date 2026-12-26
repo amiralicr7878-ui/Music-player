@@ -1,4 +1,20 @@
-join="round">
+eg, ${track.c1}, ${track.c2});">
+                  ${
+                    track.coverUrl
+                      ? `<img src="${track.coverUrl}" alt="${track.title}" class="w-full h-full object-cover" />`
+                      : `<svg class="w-6 h-6 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" /></svg>`
+                  }
+                </div>
+                <div class="min-w-0 text-right flex-1">
+                  <div class="song-title-text text-sm font-bold truncate">${track.title}</div>
+                  <div class="text-[11px] text-slate-400 truncate mt-0.5">${track.artist}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 relative z-[2]">
+                <span class="card-duration-text text-[10px] font-medium text-slate-400">${formatTime(track.duration)}</span>
+                <div class="card-actions-wrap">
+                  <button type="button" data-like-id="${track.id}" aria-label="پسندیدن" class="heart-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-pink-400 ${track.liked ? 'is-liked' : ''}">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                     </svg>
                   </button>
@@ -258,45 +274,4 @@ join="round">
                 return;
               }
 
-              const nowMs = Date.now();
-              const isRapidDoubleTap = lastTapTrackId === track.id && (nowMs - lastTapTime) < 480;
-              lastTapTrackId = track.id;
-              lastTapTime = nowMs;
-
-              if (dom.songList) {
-                dom.songList.querySelectorAll('.song-card.is-playing').forEach((el) => {
-                  if (el !== card) el.classList.remove('is-playing');
-                });
-              }
-              card.classList.add('is-playing');
-              triggerCardSpringRebound(card);
-
-              if (idx === state.currentIndex) {
-                if (isRapidDoubleTap) {
-                  if (!audioEngine.isPlaying) {
-                    audioEngine.play();
-                    syncPlayIcons();
-                    persistState(true);
-                  }
-                  triggerMiniPlayerWave();
-                  return;
-                }
-                togglePlayPause();
-                triggerMiniPlayerWave();
-              } else {
-                clearTimeout(pendingSelectTimer);
-                pendingSelectTimer = setTimeout(() => {
-                  pendingSelectTimer = null;
-                  selectTrack(idx, true);
-                }, 140);
-              }
-            });
-
-            frag.appendChild(card);
-          });
-
-          dom.songList.innerHTML = '';
-          dom.songList.appendChild(frag);
-        }
-
-        document.addEvent
+              const nowMs = Dat

@@ -244,13 +244,36 @@
 
         play() {
           this.ensureCtx();
-          this.isPlaying = true;
           this.lastTick = performance.now();
           if (this.mode === 'file') {
-            this.audioEl.play().catch(() => {});
+            this.audioEl.muted = false;
+            this.audioEl.volume = 1;
+            this.audioEl.preload = 'auto';
+            let playAttempt;
+            try {
+              playAttempt = this.audioEl.play();
+            } catch (error) {
+              this.isPlaying = false;
+              if (this.onPlayStateChange) this.onPlayStateChange(false);
+              if (this.onPlaybackError) this.onPlaybackError(error);
+              return;
+            }
+            if (playAttempt && typeof playAttempt.then === 'function') {
+              playAttempt.then(() => {
+                this.isPlaying = true;
+                this.lastTick = performance.now();
+                if (this.onPlayStateChange) this.onPlayStateChange(true);
+              }).catch((error) => {
+                this.isPlaying = false;
+                if (this.onPlayStateChange) this.onPlayStateChange(false);
+                if (this.onPlaybackError) this.onPlaybackError(error);
+              });
+              return;
+            }
           } else if (this.ctx) {
             this.nextNoteTime = this.ctx.currentTime + 0.04;
           }
+          this.isPlaying = true;
           if (this.onPlayStateChange) this.onPlayStateChange(true);
         }
 
@@ -314,31 +337,4 @@
             osc.start(time);
             sub.start(time);
             osc.stop(time + 0.5);
-            sub.stop(time + 0.5);
-          } catch (_) {}
-        }
-
-        update(now) {
-          if (!this.isPlaying) {
-            this.lastTick = now;
-            return;
-          }
-
-          if (this.mode === 'synth') {
-            const dt = Math.min(0.25, Math.max(0, (now - this.lastTick) / 1000));
-            this.lastTick = now;
-            this.currentTime += dt;
-
-            const dur = this.getDuration();
-            if (this.currentTime >= dur) {
-              this.currentTime = dur;
-              if (this.onEnded) this.onEnded();
-              return;
-            }
-
-            if (this.ctx && this.ctx.state === 'running' && !document.hidden) {
-              const notes = this.currentTrack.notes || [220, 261.63, 329.63, 392];
-              const stepSec = 60 / (this.currentTrack.tempo || 110) / 2;
-              while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
-                const f = notes[this.stepIdx % notes.length];
-    
+ 

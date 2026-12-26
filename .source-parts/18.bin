@@ -1,4 +1,45 @@
-Listener('pointerdown', (e) => {
+e.now();
+              const isRapidDoubleTap = lastTapTrackId === track.id && (nowMs - lastTapTime) < 480;
+              lastTapTrackId = track.id;
+              lastTapTime = nowMs;
+
+              if (dom.songList) {
+                dom.songList.querySelectorAll('.song-card.is-playing').forEach((el) => {
+                  if (el !== card) el.classList.remove('is-playing');
+                });
+              }
+              card.classList.add('is-playing');
+              triggerCardSpringRebound(card);
+
+              if (idx === state.currentIndex) {
+                if (isRapidDoubleTap) {
+                  if (!audioEngine.isPlaying) {
+                    audioEngine.play();
+                    syncPlayIcons();
+                    persistState(true);
+                  }
+                  triggerMiniPlayerWave();
+                  return;
+                }
+                togglePlayPause();
+                triggerMiniPlayerWave();
+              } else {
+                clearTimeout(pendingSelectTimer);
+                pendingSelectTimer = setTimeout(() => {
+                  pendingSelectTimer = null;
+                  selectTrack(idx, true);
+                }, 140);
+              }
+            });
+
+            frag.appendChild(card);
+          });
+
+          dom.songList.innerHTML = '';
+          dom.songList.appendChild(frag);
+        }
+
+        document.addEventListener('pointerdown', (e) => {
           if (!revealedActionsTrackId) return;
           if (!e.target.closest('.song-card')) {
             collapseRevealedActions();
@@ -289,36 +330,4 @@ Listener('pointerdown', (e) => {
             return;
           }
           clearActiveSettingsDroplets();
-          dom.settingsBackdrop.classList.remove('is-closing-droplet', 'open');
-          dom.settingsBackdrop.classList.add('is-opening-droplet');
-
-          restartAnimClass(dom.settingsBtn, 'settings-btn-launch');
-
-          dom.settingsGearIcon.classList.remove('gear-portal-close');
-          restartAnimClass(dom.settingsGearIcon, 'gear-portal-open');
-
-          const startX = cachedRects.settingsBtnCx || 88;
-          const startY = cachedRects.settingsBtnCy || 56;
-          const endX = cachedRects.shellW / 2;
-          const endY = cachedRects.shellH / 2;
-
-          const ctrlX = (startX + endX) / 2 + (endX >= startX ? 52 : -52);
-          const ctrlY = Math.min(startY, endY) + Math.abs(endY - startY) * 0.25;
-
-          const drop = document.createElement('div');
-          drop.className = 'liquid-droplet-fly';
-          const core = document.createElement('div');
-          core.className = 'liquid-droplet-core';
-          drop.appendChild(core);
-          dom.appShell.appendChild(drop);
-
-          const trails = [
-            { delay: 0.06, size: 13, opacity: 0.85 },
-            { delay: 0.13, size: 9, opacity: 0.7 },
-            { delay: 0.2, size: 6, opacity: 0.55 }
-          ].map((cfg) => {
-            const el = document.createElement('div');
-            el.className = 'liquid-micro-drop';
-            el.style.width = `${cfg.size}px`;
-            el.style.height = `${cfg.size}px`;
-            el.
+          dom.settingsBackdrop.classList.rem

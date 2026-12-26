@@ -1,4 +1,29 @@
-ing) {
+Order: state.sortOrder,
+              activeTab: state.activeTab,
+              selectedArtist: state.selectedArtist,
+              shuffle: state.shuffle,
+              repeat: state.repeat,
+              currentTrackId: curTrack ? curTrack.id : 'track-1',
+              currentTime: includePosition ? Math.floor(audioEngine.getCurrentTime()) : (prevPrefs.currentTime || 0),
+              hasCustomBg: Boolean(dom.bgWallpaper && dom.bgWallpaper.style.backgroundImage),
+              demoLikes,
+              customTracks,
+              trackOrder: state.tracks.map((t) => t.id),
+              deletedTrackIds: Array.from(deletedDemoIds)
+            };
+            writeLocalPrefs(payload);
+          };
+
+          if (includePosition) {
+            doWrite();
+          } else {
+            savePrefsTimer = setTimeout(doWrite, 60);
+          }
+        }
+
+        let bgAudioTimer = null;
+        function syncBackgroundAudioTimer(isPlaying) {
+          if (isPlaying) {
             if (!bgAudioTimer) {
               bgAudioTimer = setInterval(() => {
                 if (!document.hidden && audioEngine.isPlaying && !rafId) {
@@ -16,6 +41,13 @@ ing) {
           () => handleTrackEnded(),
           (isPlaying) => syncBackgroundAudioTimer(isPlaying)
         );
+        audioEngine.onPlaybackError = (error) => {
+          syncPlayIcons();
+          const message = error && error.name === 'NotAllowedError'
+            ? 'اجازهٔ پخش صدا داده نشد؛ دوباره دکمهٔ پخش را لمس کن.'
+            : 'پخش این فایل صوتی ممکن نشد؛ فرمت یا دسترسی فایل را بررسی کن.';
+          showToast(message);
+        };
         const weatherEngine = new WeatherEngine(dom.weatherCanvas);
         const liquidWaveProgress = new LiquidWaveProgressBar(
           dom.waveProgressContainer,
@@ -294,43 +326,4 @@ ing) {
                 const dist = 30 + Math.random() * 20;
                 const dot = document.createElement('div');
                 dot.className = 'np-splash-dot';
-                dot.style.left = `${endX.toFixed(1)}px`;
-                dot.style.top = `${endY.toFixed(1)}px`;
-                dot.style.setProperty('--sx', `${(Math.cos(a) * dist).toFixed(1)}px`);
-                dot.style.setProperty('--sy', `${(Math.sin(a) * dist).toFixed(1)}px`);
-                dom.appShell.appendChild(dot);
-                dots.push(dot);
-              }
-
-              setTimeout(() => {
-                bloomRing.remove();
-                dots.forEach((d) => d.remove());
-              }, 620);
-
-              if (dom.miniPlayer) {
-                dom.miniPlayer.classList.remove('is-launching');
-                dom.miniPlayer.classList.add('is-expanded');
-              }
-
-              state.nowPlayingOpen = true;
-              npTransitioning = false;
-              overlay.classList.add('open');
-              wakeAnimationLoop();
-
-              if (coverWrap) {
-                restartAnimClass(coverWrap, 'is-blooming');
-              }
-
-              requestAnimationFrame(() => {
-                liquidWaveProgress.resize();
-                wakeAnimationLoop();
-              });
-            }
-          };
-
-          npDropletRaf = requestAnimationFrame(stepOpen);
-        }
-
-        function closeNowPlaying() {
-          if ((!state.nowPlayingOpen && !npTransitioning) || !dom.nowPlayingOverlay || !dom.appShell) return;
-          if (npTransitioning && !state.nowPlaying
+                dot.style.

@@ -1,4 +1,31 @@
-dom.opacityBadge) dom.opacityBadge.textContent = `${state.glassOpacity}%`;
+
+        function applyGlassSettings(save = true) {
+          const isIcy = state.glassType === 'icy';
+          document.body.classList.toggle('glass-icy', isIcy);
+
+          const t = Math.max(0, Math.min(1, (state.glassOpacity - 25) / 70));
+          const bodyStyle = document.body.style;
+          const targetBlur = state.powerSaving ? '0px' : (isIcy ? '16px' : '14px');
+
+          if (isIcy) {
+            const icyAlpha = 0.06 + t * 0.58;
+            const icyBorderAlpha = 0.22 + t * 0.38;
+            const icyHighlightAlpha = 0.25 + t * 0.45;
+            bodyStyle.setProperty('--glass-alpha', icyAlpha.toFixed(2));
+            bodyStyle.setProperty('--glass-blur', targetBlur);
+            bodyStyle.setProperty('--glass-border-alpha', icyBorderAlpha.toFixed(2));
+            bodyStyle.setProperty('--glass-highlight-alpha', icyHighlightAlpha.toFixed(2));
+          } else {
+            const darkAlpha = 0.24 + t * 0.62;
+            const darkBorderAlpha = 0.10 + t * 0.16;
+            const darkHighlightAlpha = 0.12 + t * 0.18;
+            bodyStyle.setProperty('--glass-alpha', darkAlpha.toFixed(2));
+            bodyStyle.setProperty('--glass-blur', targetBlur);
+            bodyStyle.setProperty('--glass-border-alpha', darkBorderAlpha.toFixed(2));
+            bodyStyle.setProperty('--glass-highlight-alpha', darkHighlightAlpha.toFixed(2));
+          }
+
+          if (dom.opacityBadge) dom.opacityBadge.textContent = `${state.glassOpacity}%`;
           if (dom.glassOpacityRange && parseInt(dom.glassOpacityRange.value, 10) !== state.glassOpacity) {
             dom.glassOpacityRange.value = String(state.glassOpacity);
           }
@@ -243,35 +270,4 @@ dom.opacityBadge) dom.opacityBadge.textContent = `${state.glassOpacity}%`;
             christmas: 'border-emerald-400 bg-emerald-400/20 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.3)]',
             yalda: 'border-rose-400 bg-rose-400/20 text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.3)]',
             cny: 'border-amber-400 bg-amber-400/20 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.3)]',
-            halloween: 'border-orange-400 bg-orange-400/20 text-orange-200 shadow-[0_0_12px_rgba(249,115,22,0.3)]',
-            default: 'border-cyan-400 bg-cyan-400/20 text-cyan-200 shadow-[0_0_12px_rgba(0,242,254,0.28)]'
-          };
-          const idleStyle = 'border-white/10 bg-white/5 text-slate-300';
-
-          document.querySelectorAll('.festive-btn').forEach((btn) => {
-            const k = btn.dataset.festive;
-            const isSel = k === safeKey;
-            const widthCls = k === 'default' ? 'w-full ' : '';
-            btn.className = `festive-btn ${widthCls}py-2 rounded-xl text-[11px] font-bold border transition-all ${
-              isSel ? (activeStyles[k] || activeStyles.default) : idleStyle
-            }`;
-          });
-
-          weatherEngine.setFestiveTheme(safeKey);
-          renderSongList(false);
-          wakeAnimationLoop();
-
-          if (save) persistState();
-          if (notify) showToast(cfg.toast);
-        }
-
-        // =========================================
-        // 9. PLAYER UI & TRACK SWITCHING AURA
-        // =========================================
-        function applyTrackColors(track) {
-          const root = document.documentElement;
-          root.style.setProperty('--track-1', track.c1);
-          root.style.setProperty('--track-2', track.c2);
-          root.style.setProperty('--track-3', track.c3 || track.c2);
-          root.style.setProperty('--track-glow', track.glow);
-          liquidWaveProgress.setCol
+            halloween: 'border-orange-400 bg-orange-400/20 text-orange-200 shadow-[0_0_12px_rg

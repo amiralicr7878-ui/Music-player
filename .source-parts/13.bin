@@ -1,4 +1,43 @@
-Open) {
+left = `${endX.toFixed(1)}px`;
+                dot.style.top = `${endY.toFixed(1)}px`;
+                dot.style.setProperty('--sx', `${(Math.cos(a) * dist).toFixed(1)}px`);
+                dot.style.setProperty('--sy', `${(Math.sin(a) * dist).toFixed(1)}px`);
+                dom.appShell.appendChild(dot);
+                dots.push(dot);
+              }
+
+              setTimeout(() => {
+                bloomRing.remove();
+                dots.forEach((d) => d.remove());
+              }, 620);
+
+              if (dom.miniPlayer) {
+                dom.miniPlayer.classList.remove('is-launching');
+                dom.miniPlayer.classList.add('is-expanded');
+              }
+
+              state.nowPlayingOpen = true;
+              npTransitioning = false;
+              overlay.classList.add('open');
+              wakeAnimationLoop();
+
+              if (coverWrap) {
+                restartAnimClass(coverWrap, 'is-blooming');
+              }
+
+              requestAnimationFrame(() => {
+                liquidWaveProgress.resize();
+                wakeAnimationLoop();
+              });
+            }
+          };
+
+          npDropletRaf = requestAnimationFrame(stepOpen);
+        }
+
+        function closeNowPlaying() {
+          if ((!state.nowPlayingOpen && !npTransitioning) || !dom.nowPlayingOverlay || !dom.appShell) return;
+          if (npTransitioning && !state.nowPlayingOpen) {
             clearActiveNowPlayingDroplets();
             npTransitioning = false;
             if (dom.mainScreen) dom.mainScreen.classList.remove('is-backgrounded');
@@ -287,31 +326,3 @@ Open) {
 
           if (save) persistState();
         }
-
-        function applyGlassSettings(save = true) {
-          const isIcy = state.glassType === 'icy';
-          document.body.classList.toggle('glass-icy', isIcy);
-
-          const t = Math.max(0, Math.min(1, (state.glassOpacity - 25) / 70));
-          const bodyStyle = document.body.style;
-          const targetBlur = state.powerSaving ? '0px' : (isIcy ? '16px' : '14px');
-
-          if (isIcy) {
-            const icyAlpha = 0.06 + t * 0.58;
-            const icyBorderAlpha = 0.22 + t * 0.38;
-            const icyHighlightAlpha = 0.25 + t * 0.45;
-            bodyStyle.setProperty('--glass-alpha', icyAlpha.toFixed(2));
-            bodyStyle.setProperty('--glass-blur', targetBlur);
-            bodyStyle.setProperty('--glass-border-alpha', icyBorderAlpha.toFixed(2));
-            bodyStyle.setProperty('--glass-highlight-alpha', icyHighlightAlpha.toFixed(2));
-          } else {
-            const darkAlpha = 0.24 + t * 0.62;
-            const darkBorderAlpha = 0.10 + t * 0.16;
-            const darkHighlightAlpha = 0.12 + t * 0.18;
-            bodyStyle.setProperty('--glass-alpha', darkAlpha.toFixed(2));
-            bodyStyle.setProperty('--glass-blur', targetBlur);
-            bodyStyle.setProperty('--glass-border-alpha', darkBorderAlpha.toFixed(2));
-            bodyStyle.setProperty('--glass-highlight-alpha', darkHighlightAlpha.toFixed(2));
-          }
-
-          if (

@@ -1,4 +1,27 @@
-icles) {
+ / steps;
+                const x = pad + u * activeLen;
+                const env = Math.sin(u * Math.PI);
+                const wave = Math.sin(u * layer.freq - this.phase * layer.speed) * layer.amp * this.amplitude * env;
+                const y = cy + wave;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+              }
+              if (layer.glow) {
+                ctx.strokeStyle = this.c1;
+                ctx.lineWidth = (this.amplitude < 0.08 ? 4.2 : layer.width) + 6;
+                ctx.globalAlpha = 0.22;
+                ctx.stroke();
+              }
+              ctx.strokeStyle = layer.color;
+              ctx.lineWidth = this.amplitude < 0.08 ? 4.2 : layer.width;
+              ctx.globalAlpha = layer.alpha;
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            if (this.amplitude > 0.12 && activeLen > 24) {
+              ctx.save();
+              for (const p of this.particles) {
                 p.u += p.speed * (this.isScrubbing ? 1.8 : 1) * stepScale;
                 if (p.u > 1) p.u = 0;
                 const env = Math.sin(p.u * Math.PI);
@@ -301,29 +324,4 @@ icles) {
               glassOpacity: state.glassOpacity,
               weatherMode: state.weatherMode,
               powerSaving: Boolean(state.powerSaving),
-              sortOrder: state.sortOrder,
-              activeTab: state.activeTab,
-              selectedArtist: state.selectedArtist,
-              shuffle: state.shuffle,
-              repeat: state.repeat,
-              currentTrackId: curTrack ? curTrack.id : 'track-1',
-              currentTime: includePosition ? Math.floor(audioEngine.getCurrentTime()) : (prevPrefs.currentTime || 0),
-              hasCustomBg: Boolean(dom.bgWallpaper && dom.bgWallpaper.style.backgroundImage),
-              demoLikes,
-              customTracks,
-              trackOrder: state.tracks.map((t) => t.id),
-              deletedTrackIds: Array.from(deletedDemoIds)
-            };
-            writeLocalPrefs(payload);
-          };
-
-          if (includePosition) {
-            doWrite();
-          } else {
-            savePrefsTimer = setTimeout(doWrite, 60);
-          }
-        }
-
-        let bgAudioTimer = null;
-        function syncBackgroundAudioTimer(isPlaying) {
-          if (isPlay
+              sort

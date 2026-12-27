@@ -18,9 +18,12 @@ import android.webkit.WebViewClient
 import android.webkit.WebSettings
 import android.widget.Toast
 import android.graphics.Color
+import android.widget.FrameLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -93,6 +96,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureSystemBars()
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(8, 10, 20)) }
         webView = WebView(this)
         webView.setBackgroundColor(Color.rgb(8, 10, 20))
         webView.settings.apply {
@@ -119,14 +123,16 @@ class MainActivity : Activity() {
             override fun onShowFileChooser(view: WebView?, callback: ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                // GET_CONTENT with an audio MIME type opens the system Audio picker
+                // directly instead of leaving the user on an empty generic Recents view.
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "audio/*"
                     putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 return try {
-                    startActivityForResult(intent, fileRequestCode)
+                    startActivityForResult(Intent.createChooser(intent, "انتخاب آهنگ"), fileRequestCode)
                     true
                 } catch (_: Exception) {
                     fileCallback?.onReceiveValue(null)
@@ -136,12 +142,26 @@ class MainActivity : Activity() {
                 }
             }
         }
-        setContentView(webView)
+        root.addView(webView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val params = webView.layoutParams as FrameLayout.LayoutParams
+            params.setMargins(0, bars.top, 0, bars.bottom)
+            webView.layoutParams = params
+            insets
+        }
+        setContentView(root)
+        ViewCompat.requestApplyInsets(root)
         if (savedInstanceState == null) webView.loadUrl("file:///android_asset/index.html") else webView.restoreState(savedInstanceState)
     }
 
     private fun configureSystemBars() {
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        // Draw the root behind system bars, but keep the WebView itself strictly
+        // inside the status/navigation bar insets. This also protects fixed HTML headers.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.rgb(8, 10, 20)
         window.navigationBarColor = Color.rgb(8, 10, 20)
         WindowInsetsControllerCompat(window, window.decorView).apply {

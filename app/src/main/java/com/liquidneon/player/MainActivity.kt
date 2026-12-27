@@ -113,7 +113,7 @@ class MainActivity : Activity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                applyStatusBarInset()
+                applyNowPlayingHeaderInset()
                 requestAudioPermissionIfNeeded()
                 if (hasAudioPermission()) runAutoScan()
             }
@@ -156,7 +156,7 @@ class MainActivity : Activity() {
             val params = webView.layoutParams as FrameLayout.LayoutParams
             params.setMargins(0, 0, 0, bars.bottom)
             webView.layoutParams = params
-            applyStatusBarInset()
+            applyNowPlayingHeaderInset()
             insets
         }
         setContentView(root)
@@ -164,20 +164,21 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) webView.loadUrl("file:///android_asset/index.html") else webView.restoreState(savedInstanceState)
     }
 
-    private fun applyStatusBarInset() {
+    private fun applyNowPlayingHeaderInset() {
         if (!::webView.isInitialized) return
-        val inset = statusBarInsetPx
+        // Translate only the Now Playing header; do not alter appShell or page layout.
+        val inset = statusBarInsetPx + (8 * resources.displayMetrics.density).toInt()
         webView.post {
             webView.evaluateJavascript(
-                "document.getElementById('appShell')?.style.setProperty('padding-top', '" + inset + "px');",
+                "(function(){var s=document.getElementById('nativeNowPlayingInset');if(!s){s=document.createElement('style');s.id='nativeNowPlayingInset';document.head.appendChild(s);}s.textContent='#nowPlayingOverlay.open #npTopHeader{translate:0 " + inset + "px;}';})();",
                 null
             )
         }
     }
 
     private fun configureSystemBars() {
-        // Draw the HTML app wallpaper behind the status bar; the app shell applies
-        // the measured inset internally so its header remains clear of system icons.
+        // Keep the status bar transparent so the HTML app wallpaper remains visible behind it.
+        // Only the Now Playing header is visually offset; the app shell is untouched.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.rgb(8, 10, 20)

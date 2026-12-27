@@ -92,6 +92,7 @@ class MainActivity : Activity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val fileRequestCode = 701
     private val audioPermissionRequestCode = 702
+    private var statusBarInsetPx = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -112,6 +113,7 @@ class MainActivity : Activity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                applyStatusBarInset()
                 requestAudioPermissionIfNeeded()
                 if (hasAudioPermission()) runAutoScan()
             }
@@ -148,9 +150,13 @@ class MainActivity : Activity() {
         ))
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            statusBarInsetPx = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            // Let the HTML wallpaper paint behind the transparent status bar.
+            // Shift only the app's normal-flow content down within its own background.
             val params = webView.layoutParams as FrameLayout.LayoutParams
-            params.setMargins(0, bars.top, 0, bars.bottom)
+            params.setMargins(0, 0, 0, bars.bottom)
             webView.layoutParams = params
+            applyStatusBarInset()
             insets
         }
         setContentView(root)
@@ -158,11 +164,22 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) webView.loadUrl("file:///android_asset/index.html") else webView.restoreState(savedInstanceState)
     }
 
+    private fun applyStatusBarInset() {
+        if (!::webView.isInitialized) return
+        val inset = statusBarInsetPx
+        webView.post {
+            webView.evaluateJavascript(
+                "document.getElementById('appShell')?.style.setProperty('padding-top', '" + inset + "px');",
+                null
+            )
+        }
+    }
+
     private fun configureSystemBars() {
-        // Draw the root behind system bars, but keep the WebView itself strictly
-        // inside the status/navigation bar insets. This also protects fixed HTML headers.
+        // Draw the HTML app wallpaper behind the status bar; the app shell applies
+        // the measured inset internally so its header remains clear of system icons.
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = Color.rgb(8, 10, 20)
+        window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.rgb(8, 10, 20)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
